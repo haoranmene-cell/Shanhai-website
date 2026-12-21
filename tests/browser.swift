@@ -60,6 +60,11 @@ struct CheckError: Error { let message: String }
                 for product in products {
                     try await open("/trips/\(product)?lang=\(lang)","document.querySelector('.details-body h2')")
                     try await check("document.querySelector('.details-lead .cta').href.includes('trip=\(product)') && document.documentElement.scrollWidth<=innerWidth+1")
+                    if product == "intro" {
+                        try await check("Array.from(document.querySelectorAll('.dive-rates strong'), n=>n.textContent).join(',')==='1100,950' && document.querySelectorAll('.dive-inclusions li').length===6 && document.querySelectorAll('.dive-schedule time').length===9")
+                    } else {
+                        try await check("!document.querySelector('.dive-rates')")
+                    }
                 }
             }
             try await open("/", "document.querySelector('#scene-pictures img')?.naturalWidth")

@@ -132,3 +132,34 @@
 .team-intro { margin-block:3rem; border-top:1px solid var(--line); padding-top:1.6rem; }
 .team-intro h2 { font-size:clamp(1.8rem,4vw,3.7rem); }
 .team-intro p { max-width:64ch; margin:1rem 0 .35rem; }
+
+.dive-rates {
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:.6rem;
+  max-width:28rem;
+  margin:0 0 1.25rem;
+}
+.dive-rates > div {
+  display:grid;
+  align-content:space-between;
+  gap:.35rem;
+  padding:.65rem .75rem;
+  background:var(--sand);
+  border-top:2px solid var(--olive);
+}
+.dive-rates dt,.dive-rates span { font-size:.78rem; line-height:1.35; }
+.dive-rates dd { margin:0; line-height:1.25; }
+.dive-rates strong { display:inline-block; font-size:1.55rem; font-variant-numeric:tabular-nums; }
+.dive-inclusions { padding-inline-start:1.3rem; margin:.85rem 0 1rem; }
+.dive-gift { border-inline-start:2px solid var(--olive); padding-inline-start:.8rem; font-weight:600; }
+.details-body .dive-schedule { list-style:none; padding:0; }
+.dive-schedule li {
+  display:grid;
+  grid-template-columns:3.2rem minmax(0,1fr);
+  gap:.65rem;
+  margin:0;
+  padding:.55rem 0;
+  border-bottom:1px solid var(--line);
+}
+.dive-schedule time { color:var(--mud); font-variant-numeric:tabular-nums; font-weight:650; }

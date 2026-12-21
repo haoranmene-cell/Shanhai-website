@@ -63,3 +63,33 @@ export const itinerary = {
     t('核对入住与退房、车型、会合地点和接送时段。','Confirm check-in and check-out, vehicle, meeting point and transfer times.','Уточним заезд и выезд, автомобиль, точку встречи и время трансфера.')
   ]
 };
+
+export const rachaDive = {
+  location: t('普吉岛 · 皇帝岛', 'Phuket · Racha Island', 'Пхукет · остров Рача'),
+  packages: [
+    { price: 1100, label: t('1 位教练带 1 位客人', '1 instructor for 1 guest', '1 инструктор на 1 гостя') },
+    { price: 950, label: t('1 位教练带 2 位客人', '1 instructor for 2 guests', '1 инструктор на 2 гостей') }
+  ],
+  unit: t('人民币 / 人', 'CNY / person', 'CNY / чел.'),
+  inclusions: [
+    t('2 次体验深潜和免费浮潜', 'Two introductory scuba dives and complimentary snorkelling', 'Два пробных погружения с аквалангом и бесплатный снорклинг'),
+    t('全部深潜实拍照片和视频', 'All original photos and video footage from your dives', 'Все исходные фото и видео с ваших погружений'),
+    t('全套白色潜水装备和潜水保险', 'A full set of white dive gear and diving insurance', 'Полный комплект белого снаряжения и страховка для дайвинга'),
+    t('教练费和出海船费', 'Instructor and boat fees', 'Услуги инструктора и морская поездка'),
+    t('早餐、午餐、咖啡、茶饮、水果和点心', 'Breakfast, lunch, coffee, tea, fruit and snacks', 'Завтрак, обед, кофе, чай, фрукты и закуски'),
+    t('芭东、卡伦、卡塔、拉威免费接送', 'Complimentary transfers from Patong, Karon, Kata and Rawai', 'Бесплатный трансфер из Патонга, Карона, Каты и Раваи')
+  ],
+  gift: t('赠送 2 条达芬奇调色视频，或 9 张精修照片。', 'Choose 2 videos colour-graded in DaVinci Resolve or 9 retouched photos, included with your package.', 'На выбор в подарок: 2 видео с цветокоррекцией в DaVinci Resolve или 9 обработанных фото.'),
+  schedule: [
+    ['07:00', t('酒店接送至码头，集合登船', 'Hotel pickup, transfer to the pier and boarding', 'Трансфер из отеля к причалу и посадка на судно')],
+    ['08:30', t('乘船出海，教练讲解潜水知识与要领', 'Boat departure and a dive briefing with your instructor', 'Выход в море и инструктаж по дайвингу')],
+    ['10:30', t('抵达潜点 A，第一次下潜（约 30 分钟）', 'Arrive at dive site A for the first dive (about 30 min)', 'Первое погружение на участке A (около 30 мин)')],
+    ['12:00', t('船上午餐，观景休息', 'Lunch on board and time to relax', 'Обед на борту и отдых')],
+    ['13:00', t('抵达潜点 B，第二次下潜（约 30 分钟）', 'Arrive at dive site B for the second dive (about 30 min)', 'Второе погружение на участке B (около 30 мин)')],
+    ['14:00', t('甲板休息，品尝新鲜水果', 'Relax on deck and enjoy fresh fruit', 'Отдых на палубе и свежие фрукты')],
+    ['14:30', t('免费浮潜，或另付费加潜一次', 'Complimentary snorkelling or an optional third dive for an additional charge', 'Бесплатный снорклинг или третье погружение за доплату')],
+    ['15:30', t('乘船返回码头', 'Return to the pier by boat', 'Возвращение на судне к причалу')],
+    ['17:00', t('送回酒店', 'Transfer back to your hotel', 'Трансфер обратно в отель')]
+  ],
+  scheduleNote: t('以上为参考时间，集合、船期及实际潜水安排以行前确认为准。', 'Times are approximate. We will confirm pickup, boat times and dive arrangements before the trip.', 'Время ориентировочное. Трансфер, расписание судна и погружений уточняются перед поездкой.')
+};
