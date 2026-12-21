@@ -12,7 +12,7 @@ from datetime import date, timedelta
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-MAC = "http://127.0.0.1:4213"
+MAC = "http://127.0.0.1:4223"
 LAN = sys.argv[1].rstrip("/")
 LOGIN = ROOT / ".local-preview" / "local-login.json"
 CONTACT = "lan-check@example.invalid"

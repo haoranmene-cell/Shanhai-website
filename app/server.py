@@ -1,5 +1,5 @@
 """Shanhai Commercial MVP. Python 3.11+, no dependencies for local QA."""
-import csv, hashlib, hmac, io, json, os, re, secrets, sqlite3, sys, time
+import base64, binascii, csv, hashlib, hmac, io, json, os, re, secrets, sqlite3, sys, time
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo
 from pathlib import Path
@@ -39,6 +39,9 @@ CREATE TABLE IF NOT EXISTS publications(
  author TEXT NOT NULL, reviewer TEXT NOT NULL, reason TEXT NOT NULL, updated INTEGER NOT NULL
 );
 CREATE INDEX IF NOT EXISTS publication_visibility ON publications(state,lang,updated);
+CREATE TABLE IF NOT EXISTS site_contacts(
+ id INTEGER PRIMARY KEY CHECK(id=1), version INTEGER NOT NULL, details TEXT NOT NULL, qr BLOB
+);
 CREATE INDEX IF NOT EXISTS payments_by_order ON payments(order_id);
 """
 class Stop(Exception):
@@ -364,6 +367,109 @@ def order_page(c, e, role):
                      "page": page, "pages": pages, "limit": page_size})
 
 
+CONTACT_PLATFORMS = {
+    "xiaohongshu": ("xiaohongshu.com", "xhslink.com"),
+    "xiaohongshu_post": ("xiaohongshu.com", "xhslink.com"),
+    "douyin": ("douyin.com",),
+    "douyin_post": ("douyin.com",),
+    "instagram": ("instagram.com",),
+    "tiktok": ("tiktok.com",),
+}
+CONTACT_FIELDS = {"phone", "whatsapp", *CONTACT_PLATFORMS, "other_url", "other_name"}
+QR_MAX = 512 * 1024
+
+
+def contact_row(c):
+    return c.execute("SELECT version, details, qr IS NOT NULL AS has_qr FROM site_contacts WHERE id=1").fetchone()
+
+
+def clean_contacts(d):
+    result = {}
+    for key in CONTACT_FIELDS:
+        value = string(d, key, 600 if key in CONTACT_PLATFORMS or key=="other_url" else 42)
+        if not value:
+            continue
+        if key in {"phone", "whatsapp"}:
+            value = re.sub(r"[ ().-]", "", value)
+            if not re.fullmatch(r"\+[1-9][0-9]{7,14}", value):
+                fail(422, "电话号码须包含 + 和国家区号。")
+        elif key != "other_name":
+            try:
+                if any(ch.isspace() or ch in '\\"<>' or ord(ch)<32 for ch in value):
+                    raise ValueError()
+                url = urlsplit(value)
+                host = url.hostname or ""
+                if (url.scheme!="https" or url.netloc.lower()!=host or "." not in host
+                    or not re.fullmatch(r"[a-z0-9.-]+", host)
+                    or not url.path.strip("/")):
+                    raise ValueError()
+                domains = CONTACT_PLATFORMS.get(key)
+                if domains and not any(host==root or host.endswith("."+root) for root in domains):
+                    raise ValueError()
+            except ValueError:
+                fail(422, key+" 需要对应平台的 HTTPS 主页或作品链接。")
+        result[key] = value
+    if ("other_url" in result)!=("other_name" in result):
+        fail(422, "其他平台需同时填写名称和链接。")
+    return result
+
+
+def decode_qr(value):
+    try:
+        if not isinstance(value,str):
+            raise ValueError()
+        png = base64.b64decode(value, validate=True)
+        if len(png)>QR_MAX or not png.startswith(b"\x89PNG\r\n\x1a\n\x00\x00\x00\rIHDR"):
+            raise ValueError()
+        if not all(32<=int.from_bytes(png[offset:offset+4],"big")<=1200 for offset in (16,20)):
+            raise ValueError()
+        if not png.endswith(b"IEND\xaeB`\x82"):
+            raise ValueError()
+        return png
+    except (ValueError, binascii.Error):
+        fail(422, "请上传不超过 512 KB、边长 32 至 1200 像素的 PNG 二维码。")
+
+
+def manage_contacts(c, e, verb, actor, role):
+    if role!="admin":
+        fail(403,"仅管理员可管理官网联系方式。")
+    row = contact_row(c)
+    version = row["version"] if row else 0
+    details = json.loads(row["details"]) if row else {}
+    if verb=="GET":
+        return out(200, {"version":version, "details":details, "wechat":bool(row and row["has_qr"])})
+    if verb!="POST":
+        fail(404,"页面不存在。")
+    d = body(e, QR_MAX*4//3 + 12000)
+    if whole(d,"version",0,2**53-1)!=version:
+        fail(409,"设置已更新，请重新加载后再保存。")
+    details = clean_contacts(d)
+    action = choice(d,"qr_action",{"keep","remove","replace"})
+    qr = decode_qr(d.get("qr")) if action=="replace" else None
+    saved = c.execute("""INSERT INTO site_contacts(id,version,details,qr) VALUES(1,?,?,?)
+        ON CONFLICT(id) DO UPDATE SET version=excluded.version, details=excluded.details,
+        qr=CASE WHEN ? THEN site_contacts.qr ELSE excluded.qr END
+        WHERE site_contacts.version=?""",
+        (version+1,json.dumps(details,ensure_ascii=False),qr,action=="keep",version))
+    if not saved.rowcount:
+        fail(409,"设置已更新，请重新加载后再保存。")
+    audit(c,actor,"site_contacts","")
+    return out(200, {"version":version+1,"details":details,
+                     "wechat": bool(qr or (action=="keep" and row and row["has_qr"]))})
+
+
+def public_contacts(c):
+    row = contact_row(c)
+    details = json.loads(row["details"]) if row else {}
+    number = details.pop("whatsapp", "")
+    if not row and not PRODUCTION:
+        raw = os.getenv("SHANHAI_WHATSAPP", "").strip().removeprefix("+")
+        if re.fullmatch(r"[1-9][0-9]{7,14}",raw):
+            number = raw
+    return out(200,{**details,"whatsapp":f"https://wa.me/{number.lstrip('+')}" if number else None,
+                    "wechat":bool(row and row["has_qr"])})
+
+
 def private(c,e,path,verb):
     if path=="/api/admin/login" and verb=="POST":
         origin(e)
@@ -381,6 +487,7 @@ def private(c,e,path,verb):
     s=session(c,e)
     actor=s["user"]; role=s["role"]
     if verb=="POST": protect(e,s)
+    if path=="/api/admin/site-contacts": return manage_contacts(c,e,verb,actor,role)
     if path=="/api/admin/publications": return publications(c,e,verb,actor,role)
     if path=="/api/admin/me" and verb=="GET": return out(200,{"role":role,"username":actor,"csrf":s["csrf"]})
     if path=="/api/admin/logout" and verb=="POST":
@@ -473,6 +580,12 @@ def app(e,start):
         elif path=="/api/inquiry-settings" and verb=="GET":
             lo,hi=date_range()
             status,b,h=out(200,{"min":lo,"max":hi,"wechat":bool(PREVIEW_QR and not PRODUCTION)})
+        elif path=="/api/contact-options" and verb=="GET":
+            with db() as c: status,b,h=public_contacts(c)
+        elif path=="/api/contact-options/wechat" and verb=="GET":
+            with db() as c: qr=c.execute("SELECT qr FROM site_contacts WHERE id=1").fetchone()
+            if not qr or qr["qr"] is None: fail(404,"二维码未配置。")
+            status,b,h=out(200,qr["qr"],[("Content-Type","image/png"),("Cross-Origin-Resource-Policy","same-origin")])
         elif path=="/api/private/wechat" and verb=="POST" and PREVIEW_QR and not PRODUCTION:
             origin(e)
             if e.get("REMOTE_ADDR")!="127.0.0.1" or hdr(e,"X-Preview-Dialog")!="wechat":

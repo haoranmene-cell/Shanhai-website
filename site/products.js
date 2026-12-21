@@ -33,3 +33,33 @@ export const productInfo = {
   ]
 };
 
+
+export const itinerary = {
+  intro: [
+    t('出发前核对集合点、教练和拍摄需求。','Confirm the meeting point, instructor and photography options.','Согласуем место встречи, инструктора и формат съёмки.'),
+    t('熟悉装备和呼吸，再按当天海况与教练安排下水。','Get familiar with the gear and breathing before diving as conditions and your instructor allow.','Познакомьтесь со снаряжением и дыханием, затем погружайтесь по указаниям инструктора с учётом погоды.'),
+    t('核对拍摄交付项目及领取方式。','Confirm which images are delivered and how to receive them.','Уточните состав материалов и способ их получения.')
+  ],
+  'ow-aow': [
+    t('核对已有经验，选择 OW 或 AOW。','Review your experience and choose OW or AOW.','Сверим опыт и выберем OW или AOW.'),
+    t('按所选课程安排理论、技巧练习与开放水域学习。','Plan theory, skills practice and open-water sessions for the chosen course.','Составим план теории, практики навыков и занятий в открытой воде.'),
+    t('按课程要求核对评估与证书流程。','Review assessment and certification requirements for your course.','Уточним требования к оценке навыков и сертификации.')
+  ],
+  ocean: [
+    t('按出发日期和同行人数选择船型与集合点。','Choose a vessel and meeting point for your date and group.','Подберём судно и место встречи по дате и составу группы.'),
+    t('根据航线和海况安排停靠、观景或浮潜。','Plan stops for scenery or snorkelling around the route and sea conditions.','Запланируем остановки для осмотра или снорклинга с учётом маршрута и условий.'),
+    t('核对返程码头及接送安排。','Confirm the return pier and onward transfers.','Уточним причал возвращения и трансфер.')
+  ],
+  land: [
+    t('选择步行或丛林飞跃并确认场地开放。','Choose walking or zip lining and check venue availability.','Выберем прогулку или зиплайн и уточним доступность площадки.'),
+    t('按场地方安排集合、活动和返程。','Confirm the meeting point, activity and return with the venue.','Согласуем с площадкой встречу, занятие и обратную дорогу.')
+  ],
+  private: [
+    t('根据日期、人数和偏好拟定路线。','Draft a route around your date, group and preferences.','Подготовим маршрут по датам, составу группы и пожеланиям.'),
+    t('逐项核对包船、陆路接送或住宿，确认出发时段与费用。','Confirm charters, transfers or stays, along with timing and costs.','Уточним аренду судна, трансфер или проживание, время и стоимость.')
+  ],
+  'island-stay': [
+    t('根据航班、码头与出海日程选择住宿区域。','Choose where to stay around flights, piers and days at sea.','Подберём район по рейсам, причалам и дням на море.'),
+    t('核对入住与退房、车型、会合地点和接送时段。','Confirm check-in and check-out, vehicle, meeting point and transfer times.','Уточним заезд и выезд, автомобиль, точку встречи и время трансфера.')
+  ]
+};

@@ -4,12 +4,13 @@
 <style>
 :root{--navy:#0b2239;--gold:#c6a56d;--bg:#f1f4f5;--line:#cad5db;--error:#9c3029}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--navy);font:15px/1.55 system-ui,sans-serif}header{padding:28px 0 25px;background:var(--navy);color:white;border-bottom:3px solid var(--gold)}.wrap{width:min(1080px,calc(100% - 28px));margin:auto}h1,h2,h3{line-height:1.2}h1{font-size:clamp(26px,5vw,40px);margin:4px 0 9px}h2{font-size:21px;margin:0 0 13px}h3{margin:0 0 9px}.mark{color:#ecd5a6;letter-spacing:.14em;font-size:12px;font-weight:750}main{padding:22px 0 52px}.panel,.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.spread{justify-content:space-between}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wide{grid-column:1/-1}label{display:grid;gap:5px;font-size:13px;font-weight:700}input,select,button{font:inherit;color:var(--navy);background:#fff;border:1px solid #aebdc5;border-radius:7px;padding:9px;min-height:40px}input,select{width:100%;min-width:0}button{cursor:pointer;font-weight:650}button:hover{background:#e6edf1}.primary{background:var(--navy);color:white}.primary:hover{background:#193b57}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9a773b;outline-offset:2px}small,.dim{color:#51697c}p{margin:8px 0 12px;overflow-wrap:anywhere}.error{color:var(--error)}[hidden]{display:none!important}.chip{border:1px solid var(--line);background:#ecf1f3;border-radius:99px;font-size:12px;padding:3px 8px}.led{margin:8px 0;padding:0;list-style:none}.led li{border-top:1px solid var(--line);padding:8px 0}.stats{font-size:17px;font-weight:700}.money{font-variant-numeric:tabular-nums}dialog{width:min(590px,calc(100% - 25px));max-height:91vh;border-radius:12px;border:1px solid var(--line);padding:20px;color:var(--navy)}dialog::backdrop{background:#0b2239b0}footer{margin-top:15px;color:#51697c;font-size:13px}
 textarea{font:inherit;font-weight:400;padding:10px;border:1px solid #aebdc5;border-radius:7px;resize:vertical}
-#reviewArea summary{cursor:pointer;font-weight:700;font-size:18px}
+#reviewArea summary,#contactArea summary{cursor:pointer;font-weight:700;font-size:18px}
 #reviewArea .record{padding:16px 0;border-bottom:1px solid var(--line)}
 #reviewArea h3,#reviewArea label,.row>*{overflow-wrap:anywhere;min-width:0}
 #reviewArea .confirm{display:flex;align-items:center;font-size:14px}
 #reviewArea input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--navy)}
 #reviewArea select{width:auto}
+#contactForm{margin-top:1rem}
 #pubForm{margin:14px 0;padding:16px;background:var(--bg)}
 @media(max-width:580px){.grid{grid-template-columns:1fr}input,button,select,textarea{font-size:16px}dialog{padding:14px}h1{font-size:24px}.row{gap:12px}}
 </style>
@@ -42,6 +43,25 @@ textarea{font:inherit;font-weight:400;padding:10px;border:1px solid #aebdc5;bord
 <div class="wide row"><button type="submit" class="primary">提交审核</button><button type="button" id="cancelPub">取消</button></div>
 </form>
 <p role="status" id="pubMsg"></p><div id="pubList"></div>
+</details>
+<details id="contactArea" class="panel" hidden>
+<summary>联系方式与社交媒体管理</summary>
+<p>保存后会显示在官网。请填写已核实的官方链接。二维码请使用已获准公开展示的业务图片。</p>
+<form id="contactForm" class="grid" hidden>
+<label>业务电话<input name="phone" type="tel" maxlength="42" placeholder="含 + 国家区号"></label>
+<label>WhatsApp<input name="whatsapp" type="tel" maxlength="42" placeholder="含 + 国家区号"></label>
+<label>小红书主页<input name="xiaohongshu" type="url" maxlength="600"></label>
+<label>小红书精选作品<input name="xiaohongshu_post" type="url" maxlength="600"></label>
+<label>抖音主页<input name="douyin" type="url" maxlength="600"></label>
+<label>抖音精选视频<input name="douyin_post" type="url" maxlength="600"></label>
+<label>Instagram 主页<input name="instagram" type="url" maxlength="600"></label>
+<label>TikTok 主页<input name="tiktok" type="url" maxlength="600"></label>
+<label>其他平台名称<input name="other_name" maxlength="42"></label>
+<label>其他平台链接<input name="other_url" type="url" maxlength="600"></label>
+<label>微信二维码（PNG，最大 512 KB，边长 32–1200 px）<input id="contactQr" type="file" accept="image/png,.png"></label>
+<label>二维码操作<select id="qrAction"><option value="keep">保留现有图片</option><option value="replace">替换为所选图片</option><option value="remove">移除官网二维码</option></select></label>
+<div class="wide row"><button class="primary" type="submit">保存设置</button><button id="reloadContacts" type="button">重新加载</button><a id="currentQr" href="/api/contact-options/wechat" target="_blank" rel="noopener" hidden>查看当前官网二维码</a></div>
+</form><p id="contactsMsg" role="status"></p>
 </details>
 <div id="rows"></div>
 <nav class="panel row" aria-label="订单分页" id="pager" hidden>
@@ -88,6 +108,8 @@ async function call(path, payload){
 }
 function start(me){
  login=me;D('login').hidden=!!me;D('desk').hidden=!me;D('adminTools').hidden=!me||me.role!=='admin';
+ D('contactArea').hidden=!me||me.role!=='admin';
+ D('contactArea').open=false; D('contactForm').hidden=true; D('contactForm').reset();
  D('new').hidden=D('reviewArea').hidden=!me||me.role==='finance';
  D('reviewArea').open=false;D('pubForm').reset();D('pubForm').hidden=true;
  D('pubList').replaceChildren();D('pubMsg').textContent='';editing=null;
@@ -98,6 +120,54 @@ function start(me){
  if(me){D('identity').textContent='当前角色：'+roles[me.role]; refresh()}
  else D('audits').replaceChildren();
 }
+let contactVersion=0;
+function applyContacts(data){
+ const form=D('contactForm');
+ form.reset();
+ for(const input of form.querySelectorAll('input[name]'))input.value=data.details[input.name]||'';
+ contactVersion=data.version;
+ D('currentQr').hidden=!data.wechat;
+ form.hidden=false;
+}
+async function loadContactSettings(){
+ const who=login;
+ if(who?.role!=='admin')return;
+ D('contactsMsg').textContent='正在读取…';
+ try{
+   const data=await call('site-contacts');
+   if(login===who){applyContacts(data);D('contactsMsg').textContent='';}
+ }catch(e){if(login===who)D('contactsMsg').textContent=e.message}
+}
+D('contactArea').addEventListener('toggle',()=>{
+ if(D('contactArea').open && D('contactForm').hidden)loadContactSettings();
+});
+D('reloadContacts').onclick=loadContactSettings;
+D('contactQr').onchange=()=>{if(D('contactQr').files.length)D('qrAction').value='replace'};
+D('contactForm').onsubmit=async e=>{
+ e.preventDefault();
+ const form=e.currentTarget, who=login;
+ const button=form.querySelector('[type=submit]');
+ button.disabled=true;
+ D('reloadContacts').disabled=true;
+ D('contactsMsg').textContent='正在保存…';
+ try{
+   const changes=Object.fromEntries(new FormData(form));
+   changes.version=contactVersion;
+   changes.qr_action=D('qrAction').value;
+   if(changes.qr_action==='replace'){
+     const file=D('contactQr').files[0];
+     if(!file || file.size>512*1024)throw new Error('请选择不超过 512 KB 的 PNG 文件。');
+     const bytes=new Uint8Array(await file.arrayBuffer());
+     let binary='';
+     for(const byte of bytes)binary+=String.fromCharCode(byte);
+     changes.qr=btoa(binary);
+   }
+   if(login!==who)return;
+   const data=await call('site-contacts',changes);
+   if(login===who){applyContacts(data);D('contactsMsg').textContent='官网联系设置已保存。';}
+ }catch(error){if(login===who)D('contactsMsg').textContent=error.message}
+ finally{button.disabled=false;D('reloadContacts').disabled=false}
+};
 async function refresh(){
  const who=login, revision=++refreshRequest;
  if(!who)return;

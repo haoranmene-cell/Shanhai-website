@@ -1,6 +1,6 @@
 import {t,lang,ui,trips,portfolio,guide} from './copy.js';
-import {productInfo} from './products.js';
-import {$,$$,photo,mark,menu,langPicker,bookButton,icon,arrow,connect,local,options,guests,pad,swipe,reduce,inquiryForm,attachInquiry} from './shared.js';
+import {itinerary,productInfo} from './products.js';
+import {$,$$,photo,menu,langPicker,bookButton,icon,arrow,connect,local,pad,swipe,reduce,inquiryForm,attachInquiry,contactButton,contactLinks} from './shared.js';
 
 const root=$('#root');
 const path=location.pathname;
@@ -9,7 +9,6 @@ const current=trips.find(tr=>path==='/trips/'+tr.id);
 const home=path==='/';
 const caption=(text)=>`<p class="label">${text}</p>`;
 const link=(url,text,cls='text-link')=>`<a class="${cls}" href="${local(url)}">${text}${arrow('ne')}</a>`;
-const contactLinks=()=>`<button class="text-link" data-wx hidden>${ui.wechat}${arrow('ne')}</button><a class="text-link" data-wa hidden target="_blank" rel="noopener noreferrer">WhatsApp${arrow('ne')}</a>`;
 const languageLabel=t('泰国普吉岛 · 安达曼海','PHUKET, THAILAND · ANDAMAN SEA','ПХУКЕТ, ТАИЛАНД · АНДАМАНСКОЕ МОРЕ');
 const storyTitle=t('从高原到海底','From the highlands to the sea','С высокогорья к морю');
 const galleryTitle=t('水下的另一种光','A different light','Другой свет');
@@ -19,38 +18,39 @@ const header=`<header class="site-head" id="top"><div class="head-inner wrap">
   <a href="${local('/')}" class="identity" aria-label="山海之极 SHANHAI">
   <img src="/media/optimized/logo.webp" alt="" width="48" height="48"><span>SHANHAI<small>山海之极</small></span></a>
   <nav aria-label="${ui.menu}">${navigation.map(([route,name])=>`<a href="${local(route)}" ${path.startsWith(route)?'aria-current="page"':''}>${name}</a>`).join('')}</nav>
-  <div class="head-end">${langPicker}${bookButton(ui.book,'','nav-book')}${menu}</div>
+  <div class="head-end">${langPicker}${contactButton()}${bookButton(ui.book,'','nav-book')}${menu}</div>
 </div></header>`;
 const footer=`<footer class="site-foot">
  <section class="wrap invitation" data-in><div>${caption(languageLabel)}<h2>${t('下一程，你想去哪片海？','Where will the sea take you?','Куда вас приведёт море?')}</h2></div>
- <div class="actions">${bookButton(ui.book)}${contactLinks()}</div></section>
+ <div class="actions">${bookButton(ui.book)}${contactLinks(true)}</div></section>
  <div class="wrap footer-bar"><a class="foot-brand" href="${local('/')}">SHANHAI</a><a href="${local('/about')}#guide">${ui.guide}</a><button data-info>${ui.privacy}</button><a href="#top">${ui.home}${arrow('up')}</a></div>
 </footer>`;
 
 const homeScenes=[
- ['railay',t('莱利海岸','Railay coast','Берег Рейли'),ui.stock],
+ ['real-hero',t('银色鱼群','Silver shoal','Серебряная стая'),ui.original],
  ['solitary',t('一艘长尾船','A lone longtail boat','Одинокая лодка'),ui.stock],
  ['free',t('鱼群之上','Above the shoal','Над стаей'),ui.original]
 ];
 const names={
   intro:t('体验深潜','First dive','Первый дайв'),
+  'ow-aow':t('潜水考证','Certification','Сертификация'),
   ocean:t('跳岛出海','At sea','По островам'),
   private:t('私人定制','Tailor-made','Частные поездки')
 };
 const tripsArt={ocean:'railay',private:'solitary','island-stay':'palm'};
 const travelHeading=t('找到你的行程','Find your journey','Найдите свою поездку');
 function homePage(){
-  return `<section class="masthead wrap">
-   <div class="mast-text">${caption(languageLabel)}
-    <h1>${t('向海而行','Closer to the sea','Ближе к морю')}</h1>
-    <p class="portrait-line">${t('潜进安达曼海，也给自己留几天岛上时光。','Dive into the Andaman, then give yourself a few island days.','Погрузитесь в Андаманское море и оставьте несколько дней для островов.')}</p>
-    <div class="actions">${link('/trips',ui.trips,'cta')}${link('/gallery',ui.works)}</div>
-   </div>
-   <div class="mast-art">
-    <figure class="mast-main" id="scene-pictures">${photo('railay',homeScenes[0][1],'',true)}</figure>
-    <figure class="mast-inset" aria-hidden="true">${photo('shore','','small-art')}</figure>
-    <div class="mast-caption"><span id="scene-credit">${homeScenes[0][1]} · ${ui.stock}</span><div aria-label="${ui.works}" class="scene-tabs">
-    ${homeScenes.map(([,title],i)=>`<button data-scene="${i}" aria-label="${title}" aria-pressed="${i===0}"><span>${pad(i+1)}</span></button>`).join('')}</div></div>
+  return `<section class="masthead">
+   <figure class="mast-main" id="scene-pictures">${photo(homeScenes[0][0],homeScenes[0][1],'full-bleed',true)}</figure>
+   <div class="wrap mast-layout">
+    <div class="mast-text">${caption(languageLabel)}
+      <h1>${t('向海而行','Closer to the sea','Ближе к морю')}</h1>
+      <p class="portrait-line">${t('在普吉岛，第一次潜入安达曼海。从水下摄影到海岛私旅，找到自己的节奏。','Dive into the Andaman. Find your own rhythm in Phuket, from a first underwater portrait to a private island journey.','Откройте Андаманское море на Пхукете. От первого подводного портрета до частной поездки по островам.')}</p>
+      <div class="actions">${link('/trips/intro',t('探索体验深潜','Explore your first dive','Первое погружение'),'cta')}${link('/gallery',ui.works)}</div>
+    </div>
+    <div class="mast-caption"><span id="scene-credit">${homeScenes[0][1]} · ${homeScenes[0][2]}</span>
+     <div aria-label="${ui.works}" class="scene-tabs">${homeScenes.map(([,title],i)=>`<button data-scene="${i}" aria-label="${title}" aria-pressed="${i===0}"><span>${pad(i+1)}</span></button>`).join('')}</div>
+    </div>
    </div>
   </section>
   <section class="wrap featured" data-in><div class="feature-heading">
@@ -68,7 +68,7 @@ function homePage(){
   ${trust()}`;
 }
 function trust(){
-  return `<section class="wrap trust" data-in><h2>${t('出发前，把细节说清楚','Before you set out','Перед поездкой')}</h2>
+  return `<section class="wrap trust" data-in><h2>${t('服务与行前确认','Service & trip preparation','Сервис и подготовка')}</h2>
   <div><strong>${t('谁带你下水','Who’s guiding your dive','Кто ведёт погружение')}</strong><p>${t('确认教练、授课语言和参与条件。','Confirm the instructor, teaching language and prerequisites.','Уточните инструктора, язык и условия участия.')}</p></div>
   <div><strong>${t('这一天怎么安排','What the day includes','Что входит в программу')}</strong><p>${t('确认船、接送和同行者安排。','Confirm the boat, transfers and plans for companions.','Уточните судно, трансфер и места для сопровождающих.')}</p></div>
   <div><strong>${t('天气变化怎么办','What if plans change?','Что при смене погоды?')}</strong><p>${t('付款前核对费用和天气退改条件。','Review costs and weather-related changes before paying.','До оплаты уточните стоимость и условия при непогоде.')}</p></div></section>`;
@@ -77,7 +77,7 @@ function journey(tr,index){
  const art=tripsArt[tr.id]||tr.image;
  return `<article class="journey">
     <a class="journey-img" href="${local('/trips/'+tr.id)}" aria-label="${tr.name}">${photo(art,'')}<span>${tr.id==='intro'?ui.original:ui.stock}</span></a>
-    <div class="journey-content">${caption(index===undefined?tr.en:names[tr.id]||tr.en)}<h3><a href="${local('/trips/'+tr.id)}">${tr.name}</a></h3>
+    <div class="journey-content">${caption(index===undefined?tr.short:names[tr.id]||tr.short)}<h3><a href="${local('/trips/'+tr.id)}">${tr.name}</a></h3>
       <p>${tr.text}</p>${link('/trips/'+tr.id,ui.more)}</div>
  </article>`;
 }
@@ -85,14 +85,20 @@ function tripList(){
  return `<section class="wrap page-top trip-list">${caption(languageLabel)}<h1>${tripLabel}</h1><p>${ui.mission}</p>
  <div class="trip-filters" id="filters" role="group" aria-label="${ui.trips}"></div><div id="journeys"></div></section>`;
 }
-const detailHeadlines=[t('适合谁','Who it’s for','Кому подойдёт'),t('怎样安排','How it works','Как проходит'),ui.details];
+const detailHeadlines=[
+ t('适合谁','Who it’s for','Кому подойдёт'),
+ t('行程安排','Itinerary','Программа'),
+ t('包含项目','Inclusions','Что входит')
+];
+const quote=t('按日期及人数询价','Quote for your date and group','Цена по запросу на ваши даты и группу');
+const price=t('价格','Price','Стоимость');
 function detail(tr){
  return `<article class="wrap page-top detail-page">
   <a class="crumb" href="${local('/trips')}">${arrow('left')}${ui.all}</a>
-  <div class="details-lead"><div>${caption(tr.en)}<h1>${tr.name}</h1><p>${tr.text}</p>${bookButton(ui.check,tr.id)}</div>
+  <div class="details-lead"><div>${caption(tr.short)}<h1>${tr.name}</h1><p>${tr.text}</p>${bookButton(ui.check,tr.id)}</div>
   <figure>${photo(tripsArt[tr.id]||tr.image,tr.name,'',true)}<figcaption>${tr.id==='intro'?ui.original:ui.stock+' · Pexels'}</figcaption></figure></div>
-  <div class="details-body"><div>${productInfo[tr.id].map((text,i)=>`<section><h2>${detailHeadlines[i]}</h2><p>${text}</p></section>`).join('')}</div>
-  <aside>${caption(ui.details)}<h2>${ui.check}</h2><p>${tr.check}</p>${bookButton(ui.book,tr.id)}<div class="actions">${contactLinks()}</div></aside></div></article>`;
+  <div class="details-body"><div>${productInfo[tr.id].map((text,i)=>`<section><h2>${detailHeadlines[i]}</h2><p>${text}</p>${i===1?`<ol>${itinerary[tr.id].map(step=>`<li>${step}</li>`).join('')}</ol>`:''}</section>`).join('')}</div>
+  <aside>${caption(price)}<h2>${quote}</h2><p>${tr.check}</p>${bookButton(ui.book,tr.id)}<div class="actions">${contactLinks(true)}</div></aside></div></article>`;
 }
 function plate(i){
  const [key,title]=portfolio[i];
@@ -105,7 +111,11 @@ function gallery(){
 function about(){
  return `<section class="wrap page-top brand-page">${caption('SHANHAI · PHUKET')}<h1>${storyTitle}</h1>
  <div class="field-note"><figure>${photo('real-hero',ui.original,'',true)}<figcaption>${ui.original}</figcaption></figure><div><p>${ui.story}</p><p>${ui.mission}</p><a class="text-link" href="#guide">${ui.guide}${arrow('down')}</a></div></div>
- </section>${trust()}<section class="wrap faq" id="guide"><h2>${ui.guide}</h2><div>${guide.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>`;
+ </section>${trust()}
+ <section class="wrap team-intro" id="team"><h2>${ui.team}</h2>
+  <p>${t('陈其洋在普吉岛教授潜水、拍摄水下影像。预约体验或课程时，可咨询实际带队教练、授课语言和资质信息。','Chen Qiyang teaches diving and photographs life underwater in Phuket. When you enquire, ask who will guide or teach, in which language, and what qualifications apply.','Чэнь Циян преподаёт дайвинг и снимает под водой на Пхукете. При запросе уточните имя инструктора, язык и квалификацию.')}</p>
+  ${link('/book',ui.book)}</section>
+ <section class="wrap faq" id="guide"><h2>${ui.guide}</h2><div>${guide.map(([q,a])=>`<details><summary>${q}${icon('plus')}</summary><p>${a}</p></details>`).join('')}</div></section>`;
 }
 function booking(){
  const tr=trips.find(item=>item.id===params.get('trip'))||trips[0];
@@ -121,20 +131,20 @@ function booking(){
 document.documentElement.lang=lang==='zh'?'zh-Hans':lang;
 root.innerHTML=`<a href="#main" class="skip">${t('跳到正文','Skip to content','К содержанию')}</a>${header}<main id="main">
  ${home?homePage():current?detail(current):path==='/trips'?tripList():path==='/gallery'?gallery():path==='/about'?about():booking()}
- <section class="wrap published" hidden></section></main>${footer}
- ${path==='/book'?'':`<div class="mobile-book">${bookButton(ui.check,current?.id)}<button class="nav-book" data-wx hidden>${ui.wechat}</button></div>`}`;
+ <section class="wrap published" aria-label="${ui.team}" hidden></section></main>${footer}
+ ${path==='/book'?'':`<div class="mobile-book">${bookButton(ui.check,current?.id)}${contactButton()}</div>`}`;
 document.title=$('h1').textContent+' · SHANHAI';
 if(path==='/book')attachInquiry(params.get('date'));
 
 if(home){
- $('#featured').innerHTML=[trips[0],trips[2],trips[4]].map(journey).join('');
+ $('#featured').innerHTML=[trips[0],trips[1],trips[2]].map(journey).join('');
  let selected=0,request=0;
  function scene(index){
    selected=(index+homeScenes.length)%homeScenes.length;
    const sequence=++request;
    const [key,title,credit]=homeScenes[selected];
    const picture=document.createElement('template');
-   picture.innerHTML=photo(key,title,'',true);
+   picture.innerHTML=photo(key,title,'full-bleed',true);
    const img=picture.content.firstElementChild;
    img.decode().catch(()=>{}).then(()=>{
      if(sequence!==request)return;
@@ -145,7 +155,7 @@ if(home){
    $$('[data-scene]').forEach(b=>b.setAttribute('aria-pressed',Number(b.dataset.scene)===selected));
  }
  $$('[data-scene]').forEach(b=>b.onclick=()=>scene(Number(b.dataset.scene)));
- swipe($('.mast-main'),delta=>scene(selected+delta));
+ swipe($('.masthead'),delta=>scene(selected+delta));
 }
 if($('#journeys')){
  const groups=[trips,[trips[0],trips[1]],[trips[2],trips[5]],[trips[3],trips[4]]];

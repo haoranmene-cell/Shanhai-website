@@ -12,6 +12,9 @@ const symbols = {
   chevron:'M5 9l7 7 7-7', plus:'M4 12h16M12 4v16', play:'M6 3v18l15-9Z', pause:'M8 4v16M16 4v16',
   expand:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',
   compass:'M12 3a9 9 0 1 0 0 18 9 9 0 1 0 0-18ZM12 0v5M12 19v5M0 12h5M19 12h5M15.5 8.5l-2 5-5 2 2-5Z',
+  chat:'M3 4h18v13H9l-5 4v-4H3Z M7 10h10M7 13h7',
+  phone:'M5 3h4l2 5-3 2a12 12 0 0 0 6 6l2-3 5 2v4c-6 5-19-8-16-16Z',
+  camera:'M3 6h18v14H3Z M8 6l2-3h4l2 3M15 13a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
   globe:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20ZM2 12h20M12 2a16 16 0 0 0 0 20 16 16 0 0 0 0-20Z'
 };
 export const icon = key => `<svg class="icon ${key}" viewBox="0 0 24 24" aria-hidden="true"><path d="${symbols[key]}"/></svg>`;
@@ -28,7 +31,8 @@ export const switcher = (key='switch') => `<div class="switcher"><button data-${
 export function photo(key,alt='',cls='',fast=false) {
   const optimized=['free','arc','sun','wave','shoal','between','breathe','lagoon','longtail','resort','course','landforest','yacht','bay','real-hero','railay','shore','solitary','palm'].includes(key);
   const src=optimized?`/media/optimized/${key}-840.webp`:`/media/${key}.jpg`;
-  const responsive=optimized?`srcset="/media/optimized/${key}-480.webp 480w, ${src} 840w, /media/optimized/${key}-1440.webp 1440w" sizes="${cls==='full-bleed'?'100vw':cls==='small-art'?'(max-width:750px) 31vw, 19vw':'(max-width:750px) 94vw, 58vw'}"`:'';
+  const fullWidth=key==='real-hero'?'(max-width: 760px) 1100px, 100vw':'100vw';
+  const responsive=optimized?`srcset="/media/optimized/${key}-480.webp 480w, ${src} 840w, /media/optimized/${key}-1440.webp 1440w" sizes="${cls==='full-bleed'?fullWidth:cls==='small-art'?'(max-width:750px) 31vw, 19vw':'(max-width:750px) 94vw, 58vw'}"`:'';
   return `<img ${responsive} src="${src}" class="${cls}" alt="${alt}" ${fast?'fetchpriority="high"':'loading="lazy"'} decoding="async" draggable="false">`;
 }
 export function swipe(node,fn) {
@@ -53,6 +57,53 @@ export const footer = ()=>`
 <footer class="foot wrap">${mark}<span>© SHANHAI DIVE</span><button data-info>${ui.privacy}</button>
 <a href="${local('/trips')}">${ui.trips}</a><a href="#top" aria-label="${ui.home}">${arrow('up')}</a></footer>`;
 
+const contactTitle=t('联系山海','Contact us','Связаться');
+const social = {
+  phone:[t('电话咨询','Call us','Позвонить'),'phone'],
+  whatsapp:['WhatsApp','chat'],
+  xiaohongshu:[t('小红书','REDnote','REDnote'),'camera'],
+  douyin:[t('抖音','Douyin','Douyin'),'play'],
+  instagram:['Instagram','camera'],
+  tiktok:['TikTok','play'],
+  other_url:['','globe'],
+  xiaohongshu_post:[t('小红书精选','REDnote feature','Подборка REDnote'),'camera'],
+  douyin_post:[t('抖音精选','Douyin feature','Ролик Douyin'),'play']
+};
+let contacts={};
+export const contactButton=()=>`<button class="nav-book contact-open" data-contact type="button">${icon('chat')}${contactTitle}</button>`;
+export function contactLinks(includePosts=false){
+  return `<div class="contact-list" aria-label="${contactTitle}">
+    <button data-wx hidden type="button">${icon('chat')}${ui.wechat}</button>
+    ${Object.entries(social).map(([key,[label,symbol]])=>
+      !includePosts && key.endsWith('_post')?'':`<a data-contact-link="${key}" ${key==='whatsapp'?'data-wa':''} hidden target="_blank" rel="noopener noreferrer">${icon(symbol)}<span>${label}</span></a>`
+    ).join('')}</div>`;
+}
+function renderContacts(){
+  $$('[data-wx]').forEach(btn=>btn.hidden=!(contacts.wechat||bounds?.wechat));
+  $$('[data-contact-link]').forEach(a=>{
+    const key=a.dataset.contactLink, value=contacts[key];
+    a.hidden=!value;
+    if(value){
+      a.href=key==='phone'?'tel:'+value:value;
+      if(key==='phone')a.removeAttribute('target');
+      if(key==='other_url')$('span',a).textContent=contacts.other_name;
+    }else a.removeAttribute('href');
+  });
+}
+async function loadContacts(){
+  try{
+    const response=await fetch('/api/contact-options',{cache:'no-store'});
+    if(response.ok){
+      contacts=await response.json();
+      renderContacts();
+    }
+  }catch{}
+}
+function contactDialog(){
+  show(contactTitle,`<h2>${contactTitle}</h2>${contactLinks(true)}${bookButton(ui.book)}`,'contact-panel');
+  renderContacts();
+}
+
 const panel=$('#panel'), viewer=$('#lightbox');
 let bounds=null, attempt=null, sending=false, qrURL='', qrRequest, activeTimer;
 const config=async()=>{
@@ -61,7 +112,7 @@ const config=async()=>{
     if(!r.ok)throw Error();
     bounds=await r.json();
     $$('[name=date]').forEach(field=>{field.min=bounds.min;field.max=bounds.max});
-    $$('[data-wx]').forEach(btn=>btn.hidden=!bounds.wechat);
+    renderContacts();
   } catch { return false }
   return true;
 };
@@ -97,7 +148,8 @@ function show(title,contents,kind=''){
 function navigation(){
   const links=[['/trips',ui.trips],['/gallery',ui.works],['/about',ui.brand],['/book',ui.book]];
   show(ui.menu,`${mark}<nav>${links.map(([k,v])=>`<a href="${local(k)}"><span></span>${v}${arrow()}</a>`).join('')}</nav>
-    <div class="actions">${langPicker}</div>`,'nav-panel');
+    <div class="actions">${langPicker}</div>${contactLinks()}`,'nav-panel');
+  renderContacts();
 }
 export function options(id='intro',short=false){
   return trips.map(tr=>`<option value="${tr.id}" ${id===tr.id?'selected':''}>${short?tr.short:tr.name}</option>`).join('');
@@ -160,18 +212,26 @@ async function send(e){
 }
 
 async function wechat(){
-  if(!bounds?.wechat||viewer.open)return;
+  if(!(contacts.wechat||bounds?.wechat)||viewer.open)return;
   viewer.className='wechat';viewer.setAttribute('aria-label',ui.wechat);
   viewer.innerHTML=`<button class="close" data-close aria-label="${ui.close}">${icon('close')}</button><h2>${ui.wechat}</h2><p role="status">…</p>`;
   viewer.showModal();
   qrRequest=new AbortController();
   const {signal}=qrRequest;
   try{
-    const r=await fetch('/api/private/wechat',{signal,method:'POST',cache:'no-store',headers:{'X-Preview-Dialog':'wechat'}});
+    const r=contacts.wechat
+      ? await fetch('/api/contact-options/wechat',{signal,cache:'no-store'})
+      : await fetch('/api/private/wechat',{signal,method:'POST',cache:'no-store',headers:{'X-Preview-Dialog':'wechat'}});
     if(!r.ok || r.headers.get('Content-Type')!=='image/png')throw Error();
     const data=await r.blob();if(signal.aborted)return;
     qrURL=URL.createObjectURL(data);const img=new Image();img.alt=ui.wechat;img.src=qrURL;
     $('p',viewer).replaceChildren(img);
+    const save=document.createElement('a');
+    save.className='text-link';save.href=qrURL;save.download='shanhai-wechat.png';
+    save.textContent=t('保存二维码','Save QR code','Сохранить QR-код');
+    const note=document.createElement('p');
+    note.textContent=t('手机可保存图片，在微信扫一扫中从相册识别。','Save the image and open it from your photo library in WeChat’s scanner.','Сохраните изображение и откройте его из галереи в сканере WeChat.');
+    viewer.append(save,note);
   }catch{if(!signal.aborted)$('p',viewer).textContent=t('暂时无法加载，请关闭后重试。','Close and retry.','Закройте и повторите.')}
 }
 function gallery(index,autoplay){
@@ -206,13 +266,9 @@ function credits(){
   <p>Aditya Addanki · Ethan Brooke · Mihai Vlasceanu · Ali Kazal · Mo Tawil · Optical Chemist · Siarhei Nester · Margo Evardson</p>`);
 }
 export function connect(){
-  config();published();
-  fetch('/api/contact-options',{cache:'no-store'}).then(response=>response.json()).then(({whatsapp})=>{
-    if(!/^https:\/\/wa\.me\/[1-9][0-9]{7,14}$/.test(whatsapp||''))return;
-    $$('[data-wa]').forEach(a=>{a.href=whatsapp;a.hidden=false});
-  }).catch(()=>{});
-  document.addEventListener('visibilitychange',()=>{if(!document.hidden){config();published()}});
-  window.addEventListener('pageshow',e=>{if(e.persisted){config();published()}});
+  config();published();loadContacts();
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden){config();published();loadContacts()}});
+  window.addEventListener('pageshow',e=>{if(e.persisted){config();published();loadContacts()}});
   document.addEventListener('change',e=>{
     if(!e.target.matches('.language select'))return;
     const url=new URL(location.href);url.searchParams.set('lang',e.target.value);
@@ -224,6 +280,7 @@ export function connect(){
     if('close' in d)b.closest('dialog').close();
     else if('menu' in d)navigation();
     else if('photo' in d)gallery(+d.photo,'auto' in d);
+    else if('contact' in d)contactDialog();
     else if('wx' in d)wechat();
     else if('info' in d)credits();
     else if(b.hash && panel.open)panel.close();

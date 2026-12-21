@@ -7,6 +7,7 @@ import sys
 import tempfile
 
 root = Path(__file__).resolve().parents[1]
+(root / "screenshots").mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(prefix="sh-webkit-") as temp:
     exe = str(Path(temp) / "webkit")
     env = dict(os.environ, SHANHAI_WHATSAPP="12025550123", CLANG_MODULE_CACHE_PATH=str(Path(temp)/"module-cache"))

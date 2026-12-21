@@ -107,8 +107,11 @@ struct CheckError: Error { let message: String }
         try await click("#guide summary")
         try await check("document.querySelector('#guide details').open")
         try await check("document.querySelector('[data-wa]').href === 'https://wa.me/12025550123'")
+        try await click(".head-end [data-contact]")
+        try await check("document.querySelector('#panel.contact-panel').open && document.querySelector('#panel [data-wa]').href === 'https://wa.me/12025550123'")
+        try await click("#panel .close")
         try await click("[data-wx]")
-        try await check("document.querySelector('#lightbox img')?.naturalWidth>0")
+        try await check("document.querySelector('#lightbox img')?.naturalWidth>0 && document.querySelector('#lightbox a[download]')")
         try await click("#lightbox .close")
         print("PASS 320 px, FAQ and configured consultation channels (no external opening)")
         window.setContentSize(NSSize(width: 820, height: 950))
@@ -123,6 +126,18 @@ struct CheckError: Error { let message: String }
           form.requestSubmit();
         """)
         try await check("document.querySelector('#identity').textContent.includes('管理员')")
+        try await click("#contactArea summary")
+        try await check("!document.querySelector('#contactForm').hidden")
+        _ = try await js("""
+          const form=document.querySelector('#contactForm');
+          form.elements.phone.value='+1 (202) 555-0148';
+          form.requestSubmit();
+        """)
+        try await check("document.querySelector('#contactsMsg').textContent.includes('设置已保存')")
+        _ = try await js("""
+          fetch('/api/contact-options').then(r=>r.json()).then(data=>window.contactsOk=data.phone==='+12025550148');
+        """)
+        try await check("window.contactsOk")
         for id in receipts { try await check("document.querySelector('#rows').textContent.includes('\(id)')") }
         _ = try await js("""
           const input=document.querySelector('#search');
@@ -158,7 +173,7 @@ struct CheckError: Error { let message: String }
         """)
         try await check("document.querySelector('#identity').textContent.includes('财务只读') && !document.querySelector('#desk').hidden")
         try await check("document.querySelector('#rows').textContent.includes('\(receipts[0])') && !document.querySelector('#rows').textContent.includes('\(receipts[1])') && !document.querySelector('#rows').textContent.includes('example.invalid')")
-        try await check("document.querySelector('#new').hidden && document.querySelector('#adminTools').hidden")
+        try await check("document.querySelector('#new').hidden && document.querySelector('#adminTools').hidden && document.querySelector('#contactArea').hidden")
         try await click("#logout")
         try await check("!document.querySelector('#login').hidden")
         print("PASS mobile frame, CRM lookup, status update, masked export, finance scope and logout")

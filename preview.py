@@ -68,7 +68,7 @@ def wifi_network():
 
 def run(testing=False, lan=False):
     os.umask(0o077)
-    port = 4214 if testing else 4213
+    port = 4214 if testing else 4223
     host = f'127.0.0.1:{port}'
     origin = 'http://'+host
     wifi, subnet = wifi_network() if lan else (None, None)
@@ -87,7 +87,7 @@ def run(testing=False, lan=False):
     server.PREVIEW_MODE = True
     server.COOKIE_PREFIX = f'sh_v3_{port}_'
     # Optional local media. Never included in a static route or source archive.
-    qr = BASE.parent / '02-Codex候选版V2.1/SHANHAI-business/private/25450.png'
+    qr = BASE.parent / '04-网站图片与品牌原稿/微信业务咨询二维码-仅私有交接.png'
     server.PREVIEW_QR = qr if qr.is_file() and not qr.is_symlink() else None
     routes = static_files()
     def app(env,start):
@@ -121,13 +121,6 @@ def run(testing=False, lan=False):
                 return missing()
         elif external != host or remote != '127.0.0.1':
             return missing()
-        if path == "/api/contact-options" and env["REQUEST_METHOD"] == "GET":
-            raw = os.environ.get("SHANHAI_WHATSAPP", "").strip()
-            number = raw.removeprefix("+")
-            data = json.dumps({"whatsapp": f"https://wa.me/{number}" if re.fullmatch(r"[1-9][0-9]{7,14}", number) else None}).encode()
-            start("200 OK", [("Content-Type", "application/json"), ("Cache-Control", "no-store"),
-                             ("X-Content-Type-Options", "nosniff")])
-            return [data]
         if path in routes:
             f=routes[path]
             if env['REQUEST_METHOD'] not in ('GET','HEAD') or not f.is_file() or f.is_symlink():

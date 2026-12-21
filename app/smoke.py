@@ -61,6 +61,34 @@ bad=dict(bk,payments=[dict(bk['payments'][1],order_id='SH-DEADBEEF00')])
 assert request('/api/admin/restore',bad,ac,csrf)[0]==422
 assert len(request('/api/admin/backup',cookies=ac)[1]['payments'])==2
 assert request('/api/admin/restore',bk,ac,csrf)[0]==200
+# Use a generated monochrome PNG and a reserved test number in the in-memory database.
+from base64 import b64encode
+from struct import pack
+from zlib import compress, crc32
+
+def chunk(kind, data):
+    return pack(">I",len(data))+kind+data+pack(">I",crc32(kind+data))
+
+png=(b"\x89PNG\r\n\x1a\n"+chunk(b"IHDR",pack(">IIBBBBB",32,32,8,0,0,0,0))
+     +chunk(b"IDAT",compress((b"\0"+b"\xff"*32)*32))+chunk(b"IEND",b""))
+route='/api/admin/site-contacts'
+assert request(route)[0]==401
+assert request(route,cookies=oc)[0]==403
+assert request('/api/contact-options/wechat')[0]==404
+settings={'version':0,'whatsapp':'+1 (202) 555-0123','qr_action':'replace','qr':b64encode(png).decode()}
+assert request(route,settings,ac,'bogus')[0]==403
+assert request(route,dict(settings,instagram='https://other.invalid/account'),ac,csrf)[0]==422
+assert request(route,dict(settings,qr='invalid'),ac,csrf)[0]==422
+assert request(route,settings,ac,csrf)[0]==200
+assert request(route,settings,ac,csrf)[0]==409
+assert request('/api/contact-options')[1]=={'wechat':True,'whatsapp':'https://wa.me/12025550123'}
+assert request('/api/contact-options/wechat')[:2]==(200,png)
+assert request(route,dict(settings,version=1,qr_action='keep'),ac,csrf)[0]==200
+assert request('/api/contact-options/wechat')[:2]==(200,png)
+assert request(route,{'version':2,'qr_action':'remove'},ac,csrf)[0]==200
+assert request('/api/contact-options/wechat')[0]==404
+assert request('/api/contact-options')[1]=={'wechat':False,'whatsapp':None}
+print("PASS: contact admin role, origin/CSRF, validation, save, stale version, public read, QR upload and removal")
 assert request('/api/admin/logout',{},ac,csrf)[0]==200
 assert request('/api/admin/orders',cookies=ac)[0]==401
 print("PASS: booking + origin/CSRF + replay idempotency + roles + order edit + deposit/refund limits + finance redaction + backup/restore rollback + logout")
