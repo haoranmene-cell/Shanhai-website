@@ -1,5 +1,5 @@
 import {t,lang,ui,trips,portfolio,guide} from './copy.js';
-import {itinerary,productInfo,rachaDive} from './products.js';
+import {itinerary,productInfo,rachaDive,cnyPerPerson,certificationCourses} from './products.js';
 import {$,$$,photo,menu,langPicker,bookButton,icon,arrow,connect,local,pad,swipe,reduce,inquiryForm,attachInquiry,contactButton,contactLinks} from './shared.js';
 
 const root=$('#root');
@@ -92,9 +92,9 @@ const detailHeadlines=[
 ];
 const quote=t('按日期及人数询价','Quote for your date and group','Цена по запросу на ваши даты и группу');
 const price=t('价格','Price','Стоимость');
-function divePackages(){
+function divePackages(packages){
  return `<dl class="dive-rates" aria-label="${price}">
-   ${rachaDive.packages.map(({price:amount,label})=>`<div><dt>${label}</dt><dd><strong>${amount}</strong> <span>${rachaDive.unit}</span></dd></div>`).join('')}
+   ${packages.map(({price:amount,label})=>`<div><dt>${label}</dt><dd><strong>${amount}</strong> <span>${cnyPerPerson}</span></dd></div>`).join('')}
  </dl>`;
 }
 function diveDetails(){
@@ -107,15 +107,24 @@ function diveDetails(){
   <ol class="dive-schedule">${rachaDive.schedule.map(([start,item])=>`<li><time datetime="${start}">${start}</time><span>${item}</span></li>`).join('')}</ol>
  </section>`;
 }
+function courseDetails(){
+ return certificationCourses.map(course=>`<section class="certification-course">
+  <h2>${course.name}</h2><p>${course.audience}</p>
+  ${divePackages(course.packages)}
+  <ul>${course.skills.map(skill=>`<li>${skill}</li>`).join('')}</ul>
+ </section>`).join('');
+}
 function detail(tr){
  const racha=tr.id==='intro';
- const sidebarTitle=racha?t('预约皇帝岛体验','Enquire about Racha Island','Запросить поездку на остров Рача'):quote;
+ const course=tr.id==='ow-aow';
+ const sidebarTitle=racha?t('预约皇帝岛体验','Enquire about Racha Island','Запросить поездку на остров Рача')
+  :course?t('咨询开课日期及费用明细','Ask about course dates and fee details','Уточнить даты курса и состав стоимости'):quote;
  return `<article class="wrap page-top detail-page">
   <a class="crumb" href="${local('/trips')}">${arrow('left')}${ui.all}</a>
-  <div class="details-lead"><div>${caption(racha?rachaDive.location:tr.short)}<h1>${tr.name}</h1><p>${tr.text}</p>${racha?divePackages():''}${bookButton(ui.check,tr.id)}</div>
+  <div class="details-lead"><div>${caption(racha?rachaDive.location:tr.short)}<h1>${tr.name}</h1><p>${tr.text}</p>${racha?divePackages(rachaDive.packages):''}${bookButton(ui.check,tr.id)}</div>
   <figure>${photo(tripsArt[tr.id]||tr.image,tr.name,'',true)}<figcaption>${tr.id==='intro'?ui.original:ui.stock+' · Pexels'}</figcaption></figure></div>
-  <div class="details-body"><div>${racha?diveDetails():productInfo[tr.id].map((text,i)=>`<section><h2>${detailHeadlines[i]}</h2><p>${text}</p>${i===1?`<ol>${itinerary[tr.id].map(step=>`<li>${step}</li>`).join('')}</ol>`:''}</section>`).join('')}</div>
-  <aside>${caption(racha?rachaDive.location:price)}<h2>${sidebarTitle}</h2><p>${tr.check}</p>${bookButton(ui.book,tr.id)}<div class="actions">${contactLinks(true)}</div></aside></div></article>`;
+  <div class="details-body"><div>${racha?diveDetails():course?courseDetails():productInfo[tr.id].map((text,i)=>`<section><h2>${detailHeadlines[i]}</h2><p>${text}</p>${i===1?`<ol>${itinerary[tr.id].map(step=>`<li>${step}</li>`).join('')}</ol>`:''}</section>`).join('')}</div>
+  <aside>${caption(racha?rachaDive.location:course?ui.book:price)}<h2>${sidebarTitle}</h2><p>${tr.check}</p>${bookButton(ui.book,tr.id)}<div class="actions">${contactLinks(true)}</div></aside></div></article>`;
 }
 function plate(i){
  const [key,title]=portfolio[i];

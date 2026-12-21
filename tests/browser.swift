@@ -62,6 +62,8 @@ struct CheckError: Error { let message: String }
                     try await check("document.querySelector('.details-lead .cta').href.includes('trip=\(product)') && document.documentElement.scrollWidth<=innerWidth+1")
                     if product == "intro" {
                         try await check("Array.from(document.querySelectorAll('.dive-rates strong'), n=>n.textContent).join(',')==='1100,950' && document.querySelectorAll('.dive-inclusions li').length===6 && document.querySelectorAll('.dive-schedule time').length===9")
+                    } else if product == "ow-aow" {
+                        try await check("Array.from(document.querySelectorAll('.dive-rates strong'), n=>n.textContent).join(',')==='3000,3800,2680,3000' && document.querySelectorAll('.certification-course li').length===6")
                     } else {
                         try await check("!document.querySelector('.dive-rates')")
                     }

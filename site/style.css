@@ -163,3 +163,5 @@
   border-bottom:1px solid var(--line);
 }
 .dive-schedule time { color:var(--mud); font-variant-numeric:tabular-nums; font-weight:650; }
+.certification-course .dive-rates { margin:.9rem 0; }
+.certification-course ul { padding-inline-start:1.3rem; margin:.75rem 0 0; }

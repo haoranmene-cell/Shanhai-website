@@ -1,5 +1,7 @@
 import { t } from './copy.js';
 
+export const cnyPerPerson = t('人民币 / 人', 'CNY / person', 'CNY / чел.');
+
 export const productInfo = {
   intro: [
     t('初次体验或希望拍摄水下作品的旅客。','For a first dive or a trip built around underwater photography.','Для первого погружения или поездки ради подводной съёмки.'),
@@ -70,7 +72,6 @@ export const rachaDive = {
     { price: 1100, label: t('1 位教练带 1 位客人', '1 instructor for 1 guest', '1 инструктор на 1 гостя') },
     { price: 950, label: t('1 位教练带 2 位客人', '1 instructor for 2 guests', '1 инструктор на 2 гостей') }
   ],
-  unit: t('人民币 / 人', 'CNY / person', 'CNY / чел.'),
   inclusions: [
     t('2 次体验深潜和免费浮潜', 'Two introductory scuba dives and complimentary snorkelling', 'Два пробных погружения с аквалангом и бесплатный снорклинг'),
     t('全部深潜实拍照片和视频', 'All original photos and video footage from your dives', 'Все исходные фото и видео с ваших погружений'),
@@ -93,3 +94,29 @@ export const rachaDive = {
   ],
   scheduleNote: t('以上为参考时间，集合、船期及实际潜水安排以行前确认为准。', 'Times are approximate. We will confirm pickup, boat times and dive arrangements before the trip.', 'Время ориентировочное. Трансфер, расписание судна и погружений уточняются перед поездкой.')
 };
+
+const smallGroup = t('1 对 4 小班', '1:4 small group', 'Мини-группа 1:4');
+const privateLesson = t('1 对 1 私教', '1:1 private instruction', 'Индивидуально 1:1');
+
+export const certificationCourses = [
+  {
+    name: t('OW 开放水域潜水员', 'OW · Open Water Diver', 'OW · Дайвер открытой воды'),
+    audience: t('适合零基础学员。', 'For students with no prior diving experience.', 'Для начинающих без опыта погружений.'),
+    skills: [
+      t('理论学习', 'Theory', 'Теория'),
+      t('平静水域练习', 'Confined-water practice', 'Практика в закрытой воде'),
+      t('开放水域训练', 'Open-water training', 'Тренировки в открытой воде')
+    ],
+    packages: [{price:3000,label:smallGroup},{price:3800,label:privateLesson}]
+  },
+  {
+    name: t('AOW 进阶开放水域潜水员', 'AOW · Advanced Open Water Diver', 'AOW · Дайвер открытой воды продвинутого уровня'),
+    audience: t('适合已持有 OW 证书的潜水员。', 'For certified Open Water Divers.', 'Для дайверов с сертификатом Open Water Diver.'),
+    skills: [
+      t('深潜训练', 'Deep-dive training', 'Тренировка глубоких погружений'),
+      t('水下导航', 'Underwater navigation', 'Подводная навигация'),
+      t('选修潜水项目', 'Elective dives', 'Погружения на выбор')
+    ],
+    packages: [{price:2680,label:smallGroup},{price:3000,label:privateLesson}]
+  }
+];
