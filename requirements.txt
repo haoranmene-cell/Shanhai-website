@@ -1,0 +1,5 @@
+# V1 private preview and test suite use the Python standard library only.
+# macOS local preview: Python 3.9+, SQLite 3.35+, PBKDF2 and Asia/Bangkok timezone.
+# scrypt-enabled Python 3.11+ is needed for the general backend smoke test.
+# Browser integration tests additionally use macOS WebKit and Swift.
+

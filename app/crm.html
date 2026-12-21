@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>山海之极 · 私有客户与订单</title>
+<style>
+:root{--navy:#0b2239;--gold:#c6a56d;--bg:#f1f4f5;--line:#cad5db;--error:#9c3029}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--navy);font:15px/1.55 system-ui,sans-serif}header{padding:28px 0 25px;background:var(--navy);color:white;border-bottom:3px solid var(--gold)}.wrap{width:min(1080px,calc(100% - 28px));margin:auto}h1,h2,h3{line-height:1.2}h1{font-size:clamp(26px,5vw,40px);margin:4px 0 9px}h2{font-size:21px;margin:0 0 13px}h3{margin:0 0 9px}.mark{color:#ecd5a6;letter-spacing:.14em;font-size:12px;font-weight:750}main{padding:22px 0 52px}.panel,.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:12px}.row{display:flex;flex-wrap:wrap;gap:9px;align-items:center}.spread{justify-content:space-between}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.wide{grid-column:1/-1}label{display:grid;gap:5px;font-size:13px;font-weight:700}input,select,button{font:inherit;color:var(--navy);background:#fff;border:1px solid #aebdc5;border-radius:7px;padding:9px;min-height:40px}input,select{width:100%;min-width:0}button{cursor:pointer;font-weight:650}button:hover{background:#e6edf1}.primary{background:var(--navy);color:white}.primary:hover{background:#193b57}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #9a773b;outline-offset:2px}small,.dim{color:#51697c}p{margin:8px 0 12px;overflow-wrap:anywhere}.error{color:var(--error)}[hidden]{display:none!important}.chip{border:1px solid var(--line);background:#ecf1f3;border-radius:99px;font-size:12px;padding:3px 8px}.led{margin:8px 0;padding:0;list-style:none}.led li{border-top:1px solid var(--line);padding:8px 0}.stats{font-size:17px;font-weight:700}.money{font-variant-numeric:tabular-nums}dialog{width:min(590px,calc(100% - 25px));max-height:91vh;border-radius:12px;border:1px solid var(--line);padding:20px;color:var(--navy)}dialog::backdrop{background:#0b2239b0}footer{margin-top:15px;color:#51697c;font-size:13px}
+textarea{font:inherit;font-weight:400;padding:10px;border:1px solid #aebdc5;border-radius:7px;resize:vertical}
+#reviewArea summary{cursor:pointer;font-weight:700;font-size:18px}
+#reviewArea .record{padding:16px 0;border-bottom:1px solid var(--line)}
+#reviewArea h3,#reviewArea label,.row>*{overflow-wrap:anywhere;min-width:0}
+#reviewArea .confirm{display:flex;align-items:center;font-size:14px}
+#reviewArea input[type=checkbox]{width:20px;min-height:20px;accent-color:var(--navy)}
+#reviewArea select{width:auto}
+#pubForm{margin:14px 0;padding:16px;background:var(--bg)}
+@media(max-width:580px){.grid{grid-template-columns:1fr}input,button,select,textarea{font-size:16px}dialog{padding:14px}h1{font-size:24px}.row{gap:12px}}
+</style>
+<body><header><div class="wrap"><div class="mark">SHANHAI · PRIVATE OPERATIONS</div><h1>客户与订单管理</h1><div>山海之极 ｜ 询档、分账、收退款、履约</div></div></header>
+<main class="wrap">
+<section class="panel" id="login"><h2>私有管理登录</h2><form id="loginForm" class="grid"><label>用户名<input name="username" autocomplete="username" required maxlength="32"></label><label>密码<input name="password" type="password" autocomplete="current-password" required maxlength="128"></label><div class="wide row"><button class="primary" type="submit">登录</button></div></form><p id="logerror" class="error" role="alert"></p></section>
+<section id="desk" hidden>
+<div class="panel">
+<div class="row spread"><span id="identity"></span><button id="logout">退出</button></div>
+<p class="dim">询单不是档期确认。先核实际承接主体及履约条件，再录收退款。款项不跨币种合并。</p>
+<div class="grid">
+<label>找订单、产品、客户代号<input id="search" type="search" maxlength="100" autocomplete="off"></label>
+<label>实际承接主体<select id="filter"></select></label>
+<label>状态<select id="statusF"></select></label>
+<label>出行月份<input id="month" type="month"></label>
+</div>
+<p class="row"><button id="new" class="primary">＋ 手动新增</button><button id="refresh">刷新</button><a id="export" href="/api/admin/exports">全部可见订单 CSV（脱敏）</a><a id="exportHQ" href="/api/admin/exports?haikou=1">海口确认款 CSV</a></p>
+<div id="summary" class="stats"></div><p id="notice" role="status"></p>
+</div>
+<details id="reviewArea" class="panel" hidden>
+<summary>官网内容审核 · 服务商、教练与真实评价</summary>
+<p>每个语种单独送审。仅用获准展示的机构名、教练公开名或顾客化名。请在系统外核实合作范围、资质或原始评价，留存授权。不要录入证件、健康、银行卡、真实订单号和联系方式。</p>
+<div class="row"><button id="compose">新增送审</button><button id="reloadPub">刷新列表</button></div>
+<form id="pubForm" class="grid" hidden>
+<label>类别<select name="kind"><option value="provider">服务商</option><option value="coach">教练</option><option value="review">真实评价</option></select></label>
+<label>展示语言<select name="lang"><option value="zh">中文</option><option value="en">英语</option><option value="ru">俄语</option></select></label>
+<label class="wide">展示名或化名<input name="title" maxlength="60" required></label>
+<label class="wide">核准范围内的介绍或评价原文<textarea name="content" rows="4" maxlength="600" required></textarea></label>
+<label class="wide">授权材料内部索引（字母开头，3 至 40 位字母、数字、下划线或短横线，官网不显示）<input name="evidence" required maxlength="40" minlength="3" autocomplete="off"></label>
+<div class="wide row"><button type="submit" class="primary">提交审核</button><button type="button" id="cancelPub">取消</button></div>
+</form>
+<p role="status" id="pubMsg"></p><div id="pubList"></div>
+</details>
+<div id="rows"></div>
+<nav class="panel row" aria-label="订单分页" id="pager" hidden>
+<button id="prevPage" type="button">上一页</button><span id="pageInfo" role="status"></span><button id="nextPage" type="button">下一页</button>
+</nav>
+<section id="adminTools" class="panel" hidden>
+<h2>管理员 · 可恢复备份与审计</h2>
+<p class="dim">备份 JSON 含询单联系方式，不包含账号和密码。备份文件未加密，只存到你控制的私密位置。恢复将替换全部订单和收退款。请先下载已有备份。官网审核内容另行保存。恢复不会替换管理员账号或审计日志。</p>
+<div class="row"><a href="/api/admin/backup">下载数据备份</a><button id="restore">验证并恢复</button><input id="file" hidden type="file" accept=".json,application/json"><button id="audit">查看操作记录</button></div><div id="audits" class="dim"></div>
+</section></section>
+<footer>V2.1 · 联系方式仅用于回复询单。请勿录入身份证、护照、银行卡号、支付密码、健康信息。上公网前需完成本地合规、私有备份、TLS 与权限验收。</footer>
+</main>
+<dialog id="orderDlg"><h2>订单／询单</h2><form id="orderForm"><div class="grid">
+<label>客户代号或称呼<input name="client" maxlength="60"></label><label>可联系渠道<input name="contact" maxlength="150"></label>
+<label>出行日期<input name="trip" type="date"></label><label>出行人数<input name="people" type="number" min="1" max="300" step="1" required></label>
+<label>项目<input name="product" maxlength="80" required></label><label>首次来源<input name="source" maxlength="32"></label>
+<label>实际承接主体<select name="entity"></select></label><label>是否有证据确认归属<select name="verified"><option value="0">待核对</option><option value="1">已核实</option></select></label>
+<label>履约状态<select name="status"></select></label><label>币种<select name="currency"><option>CNY</option><option>THB</option><option>USD</option><option>EUR</option></select></label>
+<label class="wide">订单总金额（未定留空）<input name="quoted" type="number" min="0" max="9999999.99" step=".01"></label>
+</div><p class="row"><button class="primary" type="submit">保存</button><button type="button" data-close>取消</button></p><p class="error" data-error role="alert"></p></form></dialog>
+<dialog id="payDlg"><h2>收款／退款</h2><form id="payForm"><div class="grid">
+<label>款项类别<select name="type"><option>订金</option><option>尾款</option><option>其他收款</option><option>退款</option></select></label>
+<label>金额（依订单原币）<input name="amount" type="number" min=".01" max="9999999.99" step=".01" required></label>
+<label>交易日期<input name="date" type="date" required></label>
+<label>实际收款／退款主体<select name="payee"></select></label>
+<label>渠道<select name="channel"><option>微信</option><option>支付宝</option><option>公司商户码</option><option>对公账户</option><option>现金</option><option>其他</option></select></label>
+<label>脱敏交易凭证（可选）<input name="proof" maxlength="80"></label>
+</div><p class="row"><button class="primary" type="submit">记账</button><button type="button" data-close>取消</button></p><p class="error" data-error role="alert"></p></form></dialog>
+<script>
+'use strict';
+const D=id=>document.getElementById(id), roles={admin:'管理员',operator:'运营',finance:'财务只读'}, entities=['待确认','泰国个人经营','泰国公司','海口公司'], statuses=['新询单','已确认','已履约','已取消'];
+let login=null, selected='', paying='', orderPage=1, refreshRequest=0, searchDelay;
+function el(tag,t,cls){const n=document.createElement(tag);if(t!==undefined)n.textContent=t;if(cls)n.className=cls;return n}
+function opts(sel,values,any){sel.replaceChildren();if(any){const o=el('option','全部');o.value='';sel.append(o)}for(const v of values)sel.append(el('option',v))}
+function msg(s){D('notice').textContent=s}
+function err(f,s){f.querySelector('[data-error]').textContent=s}
+function btn(label,action){const b=el('button',label);b.type='button';b.addEventListener('click',action);return b}
+async function call(path, payload){
+ const options={credentials:'same-origin',cache:'no-store',headers:{}};
+ if(payload!==undefined){options.method='POST';options.headers['Content-Type']='application/json';if(login)options.headers['X-CSRF-Token']=login.csrf;options.body=JSON.stringify(payload)}
+ const r=await fetch('/api/admin/'+path,options), data=await r.json();
+ if(!r.ok){if(r.status===401&&path!=='login'&&login){start(null);D('logerror').textContent='登录失效，请重新登录。'}throw new Error(data.error||'请求失败')}
+ return data;
+}
+function start(me){
+ login=me;D('login').hidden=!!me;D('desk').hidden=!me;D('adminTools').hidden=!me||me.role!=='admin';
+ D('new').hidden=D('reviewArea').hidden=!me||me.role==='finance';
+ D('reviewArea').open=false;D('pubForm').reset();D('pubForm').hidden=true;
+ D('pubList').replaceChildren();D('pubMsg').textContent='';editing=null;
+ for(const box of document.querySelectorAll('dialog')){box.close();box.querySelector('form').reset()}
+ for(const id of ['search','month','filter','statusF'])D(id).value='';
+ D('summary').textContent='';msg('');
+ orderPage=1;refreshRequest++;clearTimeout(searchDelay);D('pager').hidden=true;D('rows').replaceChildren();
+ if(me){D('identity').textContent='当前角色：'+roles[me.role]; refresh()}
+ else D('audits').replaceChildren();
+}
+async function refresh(){
+ const who=login, revision=++refreshRequest;
+ if(!who)return;
+ const filters=new URLSearchParams({page:String(orderPage),q:D('search').value.trim(),
+   entity:D('filter').value,status:D('statusF').value,month:D('month').value});
+ try{
+   const data=await call('order-page?'+filters);
+   if(login!==who||revision!==refreshRequest)return;
+   orderPage=data.page;
+   draw(data.orders,data.total,data.completed);
+   D('pager').hidden=data.pages<=1;
+   D('pageInfo').textContent=data.page+' / '+data.pages;
+   D('prevPage').disabled=data.page<=1;
+   D('nextPage').disabled=data.page>=data.pages;
+   msg('');
+ }catch(e){if(login===who&&revision===refreshRequest)msg(e.message)}
+}
+function money(n,c){return c+' '+(n/100).toFixed(2)}
+function draw(result,total,completed){
+ const enabled=!!login&&login.role!=='finance';
+ D('summary').textContent=total+' 笔匹配 · '+completed+' 笔已履约';
+ const items=[];
+ for(const o of result){
+   const card=el('article',undefined,'card');
+   const productLabels={'intro':'体验深潜','ow-aow':'潜水考证 OW/AOW','ocean':'海洋旅行','land':'陆地旅行','private':'私人定制','island-stay':'海岛度假与接送'};
+   card.append(el('h3',productLabels[o.product]||o.product));
+   const tags=el('div',undefined,'row');
+   for(const t of [o.id,o.status,o.entity,o.verified?'归属已核对':'归属待核对'])tags.append(el('span',t,'chip'));
+   card.append(tags,el('p',[o.trip||'日期未填',o.people+' 人',o.source||'来源未知',o.client||''].filter(Boolean).join(' · '),'dim'));
+   if(o.contact)card.append(el('p','联系：'+o.contact));
+   const gross=o.payments.reduce((n,p)=>n+(p.type==='退款'?0:p.cents),0), refund=o.payments.reduce((n,p)=>n+(p.type==='退款'?p.cents:0),0), net=gross-refund;
+   const balance=o.quoted===null?'尾款待核':(o.status==='已取消'||o.status==='新询单'?'不列待收':('待收 '+money(Math.max(0,o.quoted-net),o.currency)));
+   card.append(el('p',(o.quoted===null?'报价未录':'报价 '+money(o.quoted,o.currency))+' · 实收 '+money(gross,o.currency)+' · 退款 '+money(refund,o.currency)+' · 净实收 '+money(net,o.currency)+' · '+balance,'money'));
+   if(o.payments.length){
+      const ul=el('ul',undefined,'led');
+      for(const p of o.payments){const li=el('li',undefined,'row spread');li.append(el('span',[p.date,p.type,money(p.cents,o.currency),p.channel,p.payee,p.proof||''].filter(Boolean).join(' · ')));
+         if(login.role==='admin')li.append(btn('撤销误录',async()=>{const why=prompt('写明撤销原因（不要填客户名或账号）。');if(!why)return;try{await call('payment/correct',{payment_id:p.id,reason:why});await refresh();msg('已记审计并撤销误录。')}catch(e){msg(e.message)}}));ul.append(li)
+      } card.append(ul)
+   }
+   if(enabled){const actions=el('div',undefined,'row');actions.append(btn('编辑',()=>openOrder(o)),btn('记收退款',()=>openPay(o)));card.append(actions)}
+   items.push(card)
+ }
+ if(!items.length)items.push(el('p','当前筛选无记录。','dim'));
+ D('rows').replaceChildren(...items);
+}
+opts(D('filter'),entities,true);opts(D('statusF'),statuses,true);
+opts(D('orderForm').elements.entity,entities);opts(D('orderForm').elements.status,statuses);opts(D('payForm').elements.payee,entities);
+function openOrder(o){
+ const f=D('orderForm');f.reset();selected=o?o.id:'';
+ if(o){for(const k of ['trip','people','product','contact','client','source','entity','verified','status','currency'])f.elements[k].value=o[k]??'';f.elements.quoted.value=o.quoted==null?'':(o.quoted/100).toFixed(2)}
+ else f.elements.people.value=1;
+ err(f,'');D('orderDlg').showModal();
+}
+function openPay(o){
+ const f=D('payForm');f.reset();paying=o.id;
+ f.elements.date.value=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Bangkok'}).format(new Date());
+ err(f,'');D('payDlg').showModal();
+}
+D('loginForm').onsubmit=async ev=>{ev.preventDefault();const f=ev.currentTarget;try{const data=await call('login',Object.fromEntries(new FormData(f)));f.reset();D('logerror').textContent='';start(data)}catch(e){D('logerror').textContent=e.message}};
+D('logout').onclick=async()=>{try{await call('logout',{});start(null)}catch(e){msg(e.message)}};
+D('refresh').onclick=refresh;D('new').onclick=()=>openOrder(null);
+function searchChanged(){
+ orderPage=1;
+ refreshRequest++;
+ clearTimeout(searchDelay);
+ searchDelay=setTimeout(refresh,220);
+}
+for(const id of ['search','filter','statusF','month'])D(id).addEventListener('input',searchChanged);
+D('prevPage').onclick=()=>{orderPage=Math.max(1,orderPage-1);refresh()};
+D('nextPage').onclick=()=>{orderPage++;refresh()};
+for(const b of document.querySelectorAll('[data-close]'))b.onclick=()=>b.closest('dialog').close();
+for(const [fId,path,dlg] of [['orderForm','order','orderDlg'],['payForm','payment','payDlg']])D(fId).onsubmit=async ev=>{
+ ev.preventDefault();const f=ev.currentTarget, b=f.querySelector('button[type=submit]');
+ if(b.disabled)return;b.disabled=true;
+ const d=Object.fromEntries(new FormData(f));
+ if(path==='order'){d.id=selected;d.people=Number(d.people);d.verified=Number(d.verified);d.quoted=d.quoted===''?null:Math.round(Number(d.quoted)*100)}
+ else{d.id=paying;d.cents=Math.round(Number(d.amount)*100);delete d.amount}
+ try{await call(path,d);D(dlg).close();await refresh();msg('已保存。')}catch(e){err(f,e.message)}finally{b.disabled=false}
+};
+D('restore').onclick=()=>D('file').click();
+D('file').onchange=async ev=>{
+ const file=ev.target.files[0];ev.target.value='';if(!file)return;
+ try{if(file.size>8_000_000)throw new Error('备份超过恢复限制。');const d=JSON.parse(await file.text());
+ if(d.schema!=='shanhai-business-1'||!Array.isArray(d.orders)||!Array.isArray(d.payments))throw new Error('不是本系统备份。');
+ if(prompt('将覆盖现有订单和收退款。确认请键入 RESTORE。')!=='RESTORE')return;
+ d.confirm='RESTORE';const r=await call('restore',d);await refresh();msg(r.restored+' 笔订单已恢复。')
+ }catch(e){msg(e.message)}
+};
+D('audit').onclick=async()=>{try{const result=await call('audit');D('audits').replaceChildren(...result.audit.map(a=>el('p',[new Date(a.ts*1000).toLocaleString('zh-CN'),a.actor,a.action,a.ref].join(' · '))))}catch(e){msg(e.message)}};
+const kinds={provider:'服务商',coach:'教练',review:'真实评价'};
+const states={pending:'待审',published:'已展示',rejected:'已退回',withdrawn:'已下架'};
+const pubForm=D('pubForm'), pubMsg=D('pubMsg');
+let editing=null;
+function editPub(item){
+ editing=item;pubForm.reset();pubForm.hidden=false;pubMsg.textContent='';
+ if(item)for(const k of ['kind','lang','title','content','evidence'])pubForm.elements[k].value=item[k];
+ pubForm.elements.kind.focus();
+}
+async function loadPub(){
+ const who=login;
+ try{
+  const {items}=await call('publications');
+  if(!who||who!==login)return;
+  D('pubList').replaceChildren(...items.map(publicationCard));
+  if(!items.length)D('pubList').append(el('p','暂无送审内容。','dim'));
+ }catch(e){pubMsg.textContent=e.message}
+}
+async function changePub(b,data){
+ if(b.disabled)return;b.disabled=true;
+ try{
+  const r=await call('publications',data);
+  if(data.action==='submit'){pubForm.hidden=true;pubForm.reset();editing=null}
+  pubMsg.textContent=r.id+' · '+states[r.state];await loadPub()
+ }catch(e){pubMsg.textContent=e.message;pubMsg.scrollIntoView({block:'center'})}
+ finally{b.disabled=false}
+}
+function publicationCard(x){
+ const card=el('article',undefined,'record'), actions=el('div',undefined,'row');
+ const key={id:x.id,version:x.version};
+ card.append(el('p',kinds[x.kind]+' · '+x.lang+' · '+states[x.state]+' '+x.reason,'dim'),
+  el('h3',x.title),el('p',x.content),
+  el('p',x.id+' / v'+x.version+' · 授权索引 '+x.evidence+' · 送审 '+x.author+(x.reviewer?' · 处理 '+x.reviewer:''),'dim'));
+ if(x.state!=='published')actions.append(btn('编辑重送',()=>editPub(x)));
+ if(x.state==='pending'&&login.role==='admin'){
+  const checks=['已核对服务范围、教练资质或评价来源','已核对本语种文案及展示授权'].map(text=>{
+   const box=el('input');box.type='checkbox';const label=el('label',text,'confirm');label.prepend(box);card.append(label);return box
+  });
+  const publish=btn('审核通过并展示',()=>changePub(publish,{...key,action:'approve',verified:checks[0].checked,consent:checks[1].checked}));
+  publish.className='primary';publish.disabled=true;
+  for(const box of checks)box.onchange=()=>publish.disabled=!checks.every(c=>c.checked);
+  actions.append(publish)
+ }
+ const shown=x.state==='published';
+ if(shown||x.state==='pending'&&login.role==='admin'){
+  const reason=el('select');reason.setAttribute('aria-label','处理原因');
+  opts(reason,shown?['撤回授权','信息变更']:['待核实','授权不足']);
+  const change=btn(shown?'立即下架':'退回',()=>changePub(change,{...key,action:shown?'withdraw':'reject',reason:reason.value}));
+  actions.append(reason,change)
+ }
+ card.append(actions);return card
+}
+D('reviewArea').ontoggle=()=>{if(D('reviewArea').open)loadPub()};
+D('reloadPub').onclick=loadPub;D('compose').onclick=()=>editPub(null);
+D('cancelPub').onclick=()=>{pubForm.reset();pubForm.hidden=true;editing=null};
+pubForm.onsubmit=ev=>{
+ ev.preventDefault();
+ const record=Object.fromEntries(new FormData(pubForm));
+ if(editing)Object.assign(record,{id:editing.id,version:editing.version});
+ changePub(pubForm.querySelector('[type=submit]'),{...record,action:'submit'})
+};
+call('me').then(start).catch(()=>start(null));
+</script></body></html>
