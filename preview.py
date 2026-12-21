@@ -16,9 +16,7 @@ from wsgiref.simple_server import make_server, WSGIRequestHandler, WSGIServer
 BASE = Path(__file__).resolve().parent
 SITE = BASE / 'site'
 PREVIEW = BASE / '.local-preview'
-PRODUCTS = ('intro', 'ow-aow', 'ocean', 'land', 'private', 'island-stay')
-TYPES = {'.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8',
-         '.js':'text/javascript; charset=utf-8', '.jpg':'image/jpeg', '.png':'image/png', '.webp':'image/webp', '.woff2':'font/woff2'}
+TYPES = {'.html':'text/html; charset=utf-8', '.css':'text/css; charset=utf-8', '.jpg':'image/jpeg'}
 CSP = ("default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; "
        "img-src 'self' blob: data:; object-src 'none'; base-uri 'none'; frame-ancestors 'self'; form-action 'self'")
 class Threaded(ThreadingMixIn, WSGIServer):
@@ -29,14 +27,7 @@ class Quiet(WSGIRequestHandler):
         pass
 
 def static_files():
-    files = {path:SITE/'index.html' for path in ('/', '/trips', '/gallery', '/about', '/book')}
-    files.update({f'/trips/{product}':SITE/'index.html' for product in PRODUCTS})
-    files['/phone'] = SITE/'phone.html'
-    for name in ('base.css', 'style.css', 'copy.js', 'shared.js', 'website.js', 'products.js', 'phone.css'):
-        files['/'+name] = SITE/name
-    for item in (SITE/'media').rglob('*'):
-        if item.suffix in {'.jpg','.png','.webp','.woff2'}:
-            files['/' + item.relative_to(SITE).as_posix()] = item
+    files = {'/phone':SITE/'phone.html', '/phone.css':SITE/'phone.css'}
     for page in ("home", "details", "gallery", "booking"):
         for size in ("desktop", "tablet", "mobile"):
             name = f"{page}-{size}.jpg"
@@ -111,12 +102,6 @@ def run(testing=False, lan=False):
                           ('Cache-Control', 'no-store')])
                     return [b'{"error":"Origin refused"}']
                 env = dict(env, HTTP_ORIGIN=origin)
-            if path == '/api/inquiry-settings' and env['REQUEST_METHOD'] == 'GET':
-                low, high = server.date_range()
-                data = json.dumps({'min': low, 'max': high, 'wechat': False}).encode()
-                start('200 OK', [('Content-Type', 'application/json'),
-                      ('Cache-Control', 'no-store'), ('Content-Length', str(len(data)))])
-                return [data]
             if path == '/api/private/wechat':
                 return missing()
         elif external != host or remote != '127.0.0.1':

@@ -77,6 +77,10 @@ struct CheckError: Error { let message: String }
                 try await click("[data-menu]")
                 try await check("document.querySelector('#panel.nav-panel')?.open")
                 try await click("#panel .close")
+                try await open("/trips/ow-aow", "document.querySelector('.certification-course')")
+                try await click(".mobile-book [data-contact]")
+                try await check("document.querySelector('#panel.contact-panel').open && document.querySelector('#panel .cta').href.includes('trip=ow-aow')")
+                try await click("#panel .close")
             }
             try await open("/trips", "document.querySelectorAll('.journey').length === 6")
             try await click("[data-filter=\"2\"]")
@@ -85,6 +89,7 @@ struct CheckError: Error { let message: String }
             try await picture("details-\(device)",width:width,height:height)
             try await click(".details-lead .cta")
             try await check("document.querySelector('#inquiry [name=date]')?.min && document.querySelector('#inquiry [name=product]').value==='intro'")
+            try await check("!document.querySelector('#inquiry [name=contact]').placeholder && !document.querySelector('#inquiry [data-preview]').hidden")
             try await picture("booking-\(device)",width:width,height:height)
             _ = try await js("""
               const form=document.querySelector('#inquiry');
@@ -110,6 +115,8 @@ struct CheckError: Error { let message: String }
             try await open("/book?lang=\(lang)","document.querySelector('#inquiry')")
             try await check("document.documentElement.scrollWidth<=320")
         }
+        try await open("/trips/missing?lang=ru","document.querySelector('.missing-page')")
+        try await check("document.querySelector('h1').textContent==='Страница не найдена' && !document.querySelector('#inquiry')")
         try await open("/about","document.querySelector('#guide')")
         try await click("#guide summary")
         try await check("document.querySelector('#guide details').open")

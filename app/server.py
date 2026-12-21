@@ -16,6 +16,14 @@ PRODUCTION=os.getenv("SHANHAI_PRODUCTION")=="1"
 if PRODUCTION and (not ORIGIN.startswith("https://") or not ADMIN_ORIGIN.startswith("https://") or ADMIN_ORIGIN==ORIGIN):
     raise RuntimeError("Production requires two distinct HTTPS origins.")
 PUBLIC_PRODUCTS={"intro","ow-aow","ocean","land","private","island-stay"}
+SITE_PAGES={"/", "/trips", "/gallery", "/about", "/book"} | {"/trips/"+item for item in PUBLIC_PRODUCTS}
+SITE_TYPES={
+    ".css":"text/css; charset=utf-8", ".js":"text/javascript; charset=utf-8",
+    ".webp":"image/webp", ".woff2":"font/woff2",
+}
+SITE_ASSETS={"/base.css","/style.css","/copy.js","/shared.js","/website.js","/products.js",
+             "/media/fonts/latin.woff2","/media/fonts/cyrillic.woff2"}
+SITE_ORIGINALS=("real-hero","arc","breathe","free","sun","wave","shoal","between")
 PREVIEW_MODE=False
 PREVIEW_QR=None  # set only by preview.build, never by HTTP or environment
 COOKIE_PREFIX="sh_"
@@ -156,9 +164,14 @@ def check_sensitive(*fields):
         fail(422,"请勿填写证件、健康或银行卡资料。")
 
 def validate_contact(value):
+    if re.fullmatch(r"\+?[0-9][0-9 ().-]*",value):
+        phone=re.sub(r"[ ().-]","",value)
+        if re.fullmatch(r"(?:\+[1-9][0-9]{6,14}|[0-9]{7,12})",phone):
+            return phone
     check_sensitive(value)
-    if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{5,19}|[A-Za-z0-9.!#$%&'*+/=?^_{}|~-]+@[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)+|\+?[0-9]{7,12}",value):
+    if not re.fullmatch(r"[a-zA-Z][a-zA-Z0-9_-]{5,19}|[A-Za-z0-9.!#$%&'*+/=?^_{}|~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+",value):
         fail(422,"请填写邮箱、微信号或联系电话。")
+    return value
 
 def public(c,e,path):
     if path=="/api/published":
@@ -182,8 +195,7 @@ def public(c,e,path):
     d=body(e)
     if set(d)!={"product","contact","date","people"}: fail(422,"仅接收询档必要字段。")
     trip=day(d,"date"); people=whole(d,"people",1,30); prod=string(d,"product",80,True)
-    contact=string(d,"contact",120,True)
-    validate_contact(contact)
+    contact=validate_contact(string(d,"contact",120,True))
     client=""; source="独立验收" if PREVIEW_MODE else "官网"
     lo,hi=date_range()
     if prod not in PUBLIC_PRODUCTS or not lo<=trip<=hi: fail(422,"请选择有效项目与出行日期。")
@@ -529,7 +541,11 @@ def private(c,e,path,verb):
     if path in {"/api/admin/order","/api/admin/payment"} and verb=="POST":
         if role not in {"admin","operator"}: fail(403,"财务角色不可修改订单。")
         d=body(e)
-        check_sensitive(*(v for v in d.values() if isinstance(v,str)))
+        for field,value in d.items():
+            if isinstance(value,str) and not (
+                field=="contact" and re.fullmatch(r"\+[1-9][0-9]{6,14}",value)
+            ):
+                check_sensitive(value)
         oid=string(d,"id",40)
         if path.endswith("order"):
             vals=order_data(d)
@@ -564,22 +580,53 @@ def private(c,e,path,verb):
         audit(c,actor,"payment-correct:"+why,row["order_id"])
         return out(200,{"id":row["order_id"]})
     fail(404,"未找到接口。")
+def website(path):
+    if path in SITE_ASSETS or re.fullmatch(r"/media/optimized/[a-z0-9-]+\.webp", path):
+        asset=FRONT.parent / path.lstrip("/")
+        # Only serve regular files from the deployed site tree.
+        if not asset.is_file() or asset.resolve()!=asset:
+            fail(404,"未找到素材。")
+        media=asset.suffix in {".webp",".woff2"}
+        return out(200,asset.read_bytes(),[("Content-Type",SITE_TYPES[asset.suffix])]), media
+    if path in SITE_PAGES or re.fullmatch(r"/(?:trips/)?[a-z0-9-]+/?",path):
+        if not FRONT.is_file():
+            fail(404,"应用文件尚未装好。")
+        html=FRONT.read_bytes()
+        if PRODUCTION:
+            html=html.replace(b'<meta name="robots" content="noindex,nofollow">',b'')
+        originals=all((FRONT.parent / "media" / "optimized" / f"{key}-{width}.webp").is_file()
+                      for key in SITE_ORIGINALS for width in (480,840,1440))
+        if originals:
+            html=html.replace(b'<div id="root">',b'<div id="root" data-originals>')
+        if path=="/":
+            key="real-hero" if originals else "shore"
+            sizes="(max-width: 760px) 1100px, 100vw" if originals else "100vw"
+            srcset=", ".join(f"/media/optimized/{key}-{width}.webp {width}w" for width in (480,840,1440))
+            preload=f'<link rel="preload" as="image" imagesrcset="{srcset}" imagesizes="{sizes}" fetchpriority="high">'
+            html=html.replace(b'</head>',preload.encode()+b'</head>')
+        status=200 if path in SITE_PAGES else 404
+        return out(status,html,[("Content-Type","text/html; charset=utf-8")]), False
+    fail(404,"页面不存在。")
+
+
 RESP={200:"OK",201:"Created",400:"Bad Request",401:"Unauthorized",403:"Forbidden",404:"Not Found",409:"Conflict",413:"Content Too Large",415:"Unsupported Media Type",422:"Unprocessable Content",429:"Too Many Requests",500:"Internal Server Error"}
 def app(e,start):
     path=e.get("PATH_INFO","/")
     verb=e.get("REQUEST_METHOD","GET")
+    media=False
     try:
         if PRODUCTION and path!="/healthz":
             private_route=path=="/admin" or path.startswith("/api/admin/")
             expected=urlsplit(ADMIN_ORIGIN if private_route else ORIGIN).netloc.lower()
             if hdr(e,"Host").lower()!=expected: fail(404,"页面不存在。")
-        if path in {"/","/admin"} and verb=="GET":
-            f=FRONT if path=="/" else ROOT/"crm.html"
+        if path=="/admin" and verb in {"GET","HEAD"}:
+            f=ROOT/"crm.html"
             if not f.is_file(): fail(404,"应用文件尚未装好。")
             status,b,h=out(200,f.read_bytes(),[("Content-Type","text/html; charset=utf-8")])
         elif path=="/api/inquiry-settings" and verb=="GET":
             lo,hi=date_range()
-            status,b,h=out(200,{"min":lo,"max":hi,"wechat":bool(PREVIEW_QR and not PRODUCTION)})
+            local_qr=bool(PREVIEW_QR and not PRODUCTION and e.get("REMOTE_ADDR")=="127.0.0.1")
+            status,b,h=out(200,{"min":lo,"max":hi,"wechat":local_qr,"preview":PREVIEW_MODE})
         elif path=="/api/contact-options" and verb=="GET":
             with db() as c: status,b,h=public_contacts(c)
         elif path=="/api/contact-options/wechat" and verb=="GET":
@@ -598,17 +645,26 @@ def app(e,start):
             with db() as c: status,b,h=public(c,e,path)
         elif path.startswith("/api/admin/"):
             with db() as c: status,b,h=private(c,e,path,verb)
+        elif verb in {"GET","HEAD"} and not path.startswith("/api/"):
+            (status,b,h),media=website(path)
         else: fail(404,"页面不存在。")
     except Stop as x: status,b,h=out(x.status,{"error":x.message})
     except Exception as x:
         print(type(x).__name__,file=sys.stderr)
         status,b,h=out(500,{"error":"系统暂不可用。"})
-    security=[("X-Content-Type-Options","nosniff"),("Cache-Control","no-store"),("Referrer-Policy","no-referrer"),("X-Frame-Options","DENY"),("Permissions-Policy","geolocation=(), camera=(), microphone=()"),
-    ("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; object-src 'none'; frame-ancestors 'none'; form-action 'self'")]
+    preview_frame = PREVIEW_MODE and path in SITE_PAGES
+    ancestors = "'self'" if preview_frame else "'none'"
+    cache = "public, max-age=3600" if media and PRODUCTION else "no-store"
+    security=[("X-Content-Type-Options","nosniff"),("Cache-Control",cache),("Referrer-Policy","no-referrer"),
+        ("X-Frame-Options","SAMEORIGIN" if preview_frame else "DENY"),
+        ("Permissions-Policy","geolocation=(), camera=(), microphone=()"),
+        ("Content-Security-Policy","default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+         "img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; object-src 'none'; "
+         f"frame-ancestors {ancestors}; form-action 'self'")]
     if not PRODUCTION or path=="/admin" or path.startswith("/api/admin/"): security.append(("X-Robots-Tag","noindex, nofollow"))
     if SECURE: security.append(("Strict-Transport-Security","max-age=31536000"))
     start(f"{status} {RESP[status]}",h+security+[("Content-Length",str(len(b)))])
-    return [b]
+    return [b if verb!="HEAD" else b""]
 if __name__=="__main__":
     os.umask(0o077)
     if len(sys.argv)==4 and sys.argv[1]=="user": inituser(sys.argv[2],sys.argv[3])

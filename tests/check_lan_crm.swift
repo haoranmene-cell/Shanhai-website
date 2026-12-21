@@ -47,7 +47,7 @@ app.setActivationPolicy(.accessory)
         let state = root.appendingPathComponent(".local-preview/local-login.json")
         let secrets = try JSONDecoder().decode([String:String].self, from: Data(contentsOf: state))
         guard let password = secrets["v3-admin"] else { throw NSError(domain:"CRM account", code:2) }
-        web.load(URLRequest(url:URL(string:"http://127.0.0.1:4213/admin")!))
+        web.load(URLRequest(url:URL(string:"http://127.0.0.1:4223/admin")!))
         try await until("!!document.querySelector('#loginForm') && !document.querySelector('#login')?.hidden")
         let encoded = String(data: try JSONEncoder().encode(password), encoding: .utf8)!
         _ = try await js("""

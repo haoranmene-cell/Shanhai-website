@@ -70,7 +70,7 @@ const social = {
   douyin_post:[t('抖音精选','Douyin feature','Ролик Douyin'),'play']
 };
 let contacts={};
-export const contactButton=()=>`<button class="nav-book contact-open" data-contact type="button">${icon('chat')}${contactTitle}</button>`;
+export const contactButton=(product="")=>`<button class="nav-book contact-open" data-contact="${product}" type="button">${icon('chat')}${contactTitle}</button>`;
 export function contactLinks(includePosts=false){
   return `<div class="contact-list" aria-label="${contactTitle}">
     <button data-wx hidden type="button">${icon('chat')}${ui.wechat}</button>
@@ -99,8 +99,8 @@ async function loadContacts(){
     }
   }catch{}
 }
-function contactDialog(){
-  show(contactTitle,`<h2>${contactTitle}</h2>${contactLinks(true)}${bookButton(ui.book)}`,'contact-panel');
+function contactDialog(product){
+  show(contactTitle,`<h2>${contactTitle}</h2>${contactLinks(true)}${bookButton(ui.book,product)}`,'contact-panel');
   renderContacts();
 }
 
@@ -112,6 +112,7 @@ const config=async()=>{
     if(!r.ok)throw Error();
     bounds=await r.json();
     $$('[name=date]').forEach(field=>{field.min=bounds.min;field.max=bounds.max});
+    $$('[data-preview]').forEach(note=>note.hidden=!bounds.preview);
     renderContacts();
   } catch { return false }
   return true;
@@ -119,7 +120,7 @@ const config=async()=>{
 async function published(){
   const area=$('.published');
   if (!area) return;
-  area.hidden=true;area.replaceChildren();
+
   try {
     const response=await fetch('/api/published?lang='+lang,{cache:'no-store'});
     if(!response.ok)return;
@@ -129,10 +130,13 @@ async function published(){
       const rows=items.filter(r=>type==='team'?['provider','coach'].includes(r.kind):r.kind==='review');
       if(!rows.length)continue;
       const section=document.createElement('div'), heading=document.createElement('h2');
-      heading.textContent=label;section.append(heading);
+      heading.textContent=label;
+      if(type!=="team" || !area.hasAttribute("data-team"))section.append(heading);
       for(const row of rows){
         const title=document.createElement('h3'), text=document.createElement('p');
-        title.textContent=row.title;text.textContent=row.content;section.append(title,text);
+        title.textContent=row.title;text.textContent=row.content;
+        const card=document.createElement('article');
+        card.className='profile-card';card.append(title,text);section.append(card);
       }
       frag.append(section);
     }
@@ -159,9 +163,10 @@ export function inquiryForm(product,people){
   return `<form id="inquiry"><label>${ui.trip}<select name="product">${options(product)}</select></label>
     <div class="pair"><label>${ui.date}<input type="date" name="date" required></label>
     <label>${ui.people}<select name="people">${guests(people)}</select></label></div>
-    <label>${ui.contact}<input name="contact" type="text" minlength="6" maxlength="120" placeholder="test@example.invalid" autocapitalize="none" autocomplete="off" required></label>
-    <small>${ui.preview}</small><p role="status" aria-live="polite" class="status"></p>
-    <button class="cta" type="submit">${ui.send}${arrow()}</button></form>`;
+    <label>${ui.contact}<input name="contact" type="text" minlength="6" maxlength="120" autocapitalize="none" spellcheck="false" aria-describedby="booking-terms" required></label>
+    <small id="booking-terms">${ui.dataUse} ${ui.bookingTerms}</small><small class="preview-note" data-preview hidden>${ui.preview}</small>
+    <p role="status" aria-live="polite" class="status"></p>
+    <button class="cta" type="submit"><span>${ui.send}</span>${arrow()}</button></form>`;
 }
 export function attachInquiry(date){
   const form=$('#inquiry');
@@ -184,7 +189,8 @@ async function send(e){
   const key=JSON.stringify(body);
   function lock(state){
     sending=state;$$('button,input,select',form).forEach(el=>el.disabled=state);
-    submit.textContent=state?ui.wait:ui.send;
+    form.setAttribute("aria-busy",state);
+    $('span',submit).textContent=state?ui.wait:ui.send;
   }
   lock(true); out.textContent='';
   try {
@@ -256,10 +262,10 @@ function gallery(index,autoplay){
   $$('[data-move]',viewer).forEach(b=>b.onclick=()=>manual(+b.dataset.move));
   swipe(frame,manual);
   viewer.onkeydown=e=>{if(['ArrowLeft','ArrowRight'].includes(e.key))manual(e.key==='ArrowLeft'?-1:1)};
-  go(0);toggle(autoplay);
+  go(0);toggle(autoplay&&!reduce.matches);
 }
 function credits(){
-  show(ui.privacy,`<p class="label">SHANHAI DIVE</p><h2>${ui.privacy}</h2><p>${ui.preview}</p><h3>${ui.original}</h3>
+  show(ui.privacy,`<h2>${ui.privacy}</h2><p>${ui.dataUse}</p><p>${ui.bookingTerms}</p><h3>${ui.original}</h3>
   <p>${t('水下人像和鱼群照片使用品牌授权作品。海况与鱼群随季节变化。','Underwater portraits and shoals are from the authorised collection. Conditions and wildlife vary.','Портреты под водой и косяки рыб сняты для бренда. Условия и встречи с рыбами могут меняться.')}</p>
   <h3>${ui.stock} · Pexels</h3>
   <p>${t('海岛、船只、酒店、雨林与课程配图仅供参考，具体行程与服务方另行确认。','Island, boat, resort, forest and course photos are illustrative. Confirm the itinerary and operator separately.','Фото островов, лодок, отелей, леса и обучения даны для примера. Уточните программу и организатора.')}</p>
@@ -280,7 +286,7 @@ export function connect(){
     if('close' in d)b.closest('dialog').close();
     else if('menu' in d)navigation();
     else if('photo' in d)gallery(+d.photo,'auto' in d);
-    else if('contact' in d)contactDialog();
+    else if('contact' in d)contactDialog(d.contact);
     else if('wx' in d)wechat();
     else if('info' in d)credits();
     else if(b.hash && panel.open)panel.close();

@@ -165,3 +165,69 @@
 .dive-schedule time { color:var(--mud); font-variant-numeric:tabular-nums; font-weight:650; }
 .certification-course .dive-rates { margin:.9rem 0; }
 .certification-course ul { padding-inline-start:1.3rem; margin:.75rem 0 0; }
+
+/* Carry the established deep blue and limestone palette through navigation and booking. */
+.site-head { border-bottom-color:#173b4428; }
+.head-inner a,.head-inner button { min-height:44px; }
+.head-inner nav a { display:flex; align-items:center; }
+.mast-text .text-link { border-color:#dfece88c; }
+.mast-text .text-link:hover { color:#fff; border-color:#fff; }
+.journey-next { display:flex; flex-wrap:wrap; align-items:center; gap:.25rem 1rem; }
+.journey-next strong { font-size:.81rem; font-weight:650; color:var(--mud); }
+.journey-next .text-link { margin-inline-start:auto; }
+.journey { border-bottom:1px solid var(--line); padding-bottom:.8rem; }
+.journey-img > span { padding:.22rem .6rem; }
+.details-body aside,.booking-card {
+  border-radius:5px;
+  border:1px solid #1b485533;
+  border-top:3px solid var(--olive);
+}
+.details-body aside { background:#eeebe1; }
+.details-body .contact-list { margin-top:.4rem; border-top:1px solid var(--line); padding-top:.35rem; }
+.booking-card form { gap:1rem; }
+.booking-card input,.booking-card select { min-height:50px; padding:.55rem .65rem; }
+.booking-card input[type=date] { min-inline-size:0; }
+.booking-card button[type=submit] { margin-top:.25rem; }
+.preview-note { padding:.6rem .75rem; background:var(--sand); border-radius:3px; }
+.receipt #receipt { padding:.6rem .85rem; background:var(--sand); border-left:2px solid var(--olive); }
+.profile-card { max-width:55ch; border-block-start:1px solid var(--line); margin-top:1rem; padding:.3rem 0 .8rem; }
+.profile-card p { margin:0; }
+.team-intro .published { grid-template-columns:1fr; padding:0; gap:1rem; }
+.missing-page .cta,.gallery-page > .text-link { margin-top:1rem; }
+.site-foot .footer-bar a,.site-foot .footer-bar button { min-height:44px; }
+.site-foot .footer-bar a { display:inline-flex; align-items:center; }
+@media (max-width:760px) {
+  .page-top { padding-top:2rem; }
+  .mobile-book {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto;
+    align-items:center;
+    padding-top:.53rem;
+    padding-bottom:calc(.53rem + env(safe-area-inset-bottom));
+    box-shadow:0 -6px 24px #061c2714;
+  }
+  .mobile-book .cta,.mobile-book .nav-book { min-height:48px; }
+  .mobile-book .nav-book { text-align:center; }
+  .footer-bar { padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+  .nav-panel,.contact-panel {
+    width:100%;
+    max-width:none;
+    max-height:calc(100dvh - env(safe-area-inset-top) - 18px);
+    margin:auto 0 0;
+    border-radius:16px 16px 0 0;
+    padding:1.65rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom));
+  }
+  .nav-panel nav a { min-height:58px; }
+  .contact-panel .contact-list { gap:0; }
+  .contact-panel .contact-list > * { min-height:49px; }
+  .details-body aside { padding:1.1rem; }
+  .journey-next { justify-content:space-between; }
+}
+.booking-card select {
+  appearance:none;
+  padding-inline-end:2.25rem;
+  background:
+    linear-gradient(45deg,transparent 49%,var(--green) 50%) right 1.15rem center / 6px 6px no-repeat,
+    linear-gradient(135deg,var(--green) 50%,transparent 51%) right .8rem center / 6px 6px no-repeat,
+    #fff;
+}

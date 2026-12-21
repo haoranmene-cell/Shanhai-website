@@ -3,7 +3,7 @@ src=Path(__file__).with_name('server.py').read_text(encoding='utf-8')
 
 import sqlite3, io, json
 from types import SimpleNamespace
-namespace={'__file__':'server.py','__name__':'test'}
+namespace={'__file__':str(Path(__file__).with_name('server.py')),'__name__':'test'}
 exec(src,namespace)
 conn=sqlite3.connect(':memory:');conn.row_factory=sqlite3.Row
 conn.execute("PRAGMA foreign_keys=ON")
@@ -89,6 +89,39 @@ assert request(route,{'version':2,'qr_action':'remove'},ac,csrf)[0]==200
 assert request('/api/contact-options/wechat')[0]==404
 assert request('/api/contact-options')[1]=={'wechat':False,'whatsapp':None}
 print("PASS: contact admin role, origin/CSRF, validation, save, stale version, public read, QR upload and removal")
+# Exercise correction, audit, and content states without leaving real-side data.
+assert request('/api/admin/audit',cookies=oc)[0]==403
+deposit=next(row for row in bk['payments'] if row['type']=='订金')
+refund=next(row for row in bk['payments'] if row['type']=='退款')
+correction={'payment_id':deposit['id'],'reason':'测试误录'}
+assert request('/api/admin/payment/correct',correction,oc,ocsrf)[0]==403
+assert request('/api/admin/payment/correct',correction,ac,csrf)[0]==422
+assert request('/api/admin/payment/correct',dict(correction,payment_id=refund['id']),ac,csrf)[0]==200
+assert any(row['action'].startswith('payment-correct:') for row in request('/api/admin/audit',cookies=ac)[1]['audit'])
+publication='/api/admin/publications'
+draft={'action':'submit','lang':'en','kind':'coach','title':'Test coach','content':'Test content','evidence':'Fixture123'}
+assert request(publication,draft,fc,fcsrf)[0]==403
+code,record,_=request(publication,draft,oc,ocsrf)
+assert code==200 and record['state']=='pending'
+approve={'action':'approve','id':record['id'],'version':record['version'],'verified':True,'consent':True}
+assert request(publication,approve,oc,ocsrf)[0]==403
+assert request(publication,dict(approve,consent=False),ac,csrf)[0]==422
+code,record,_=request(publication,approve,ac,csrf)
+assert code==200 and record['state']=='published'
+assert request('/api/published?lang=en')[1]['items'][0]['title']=='Test coach'
+assert not request('/api/published?lang=ru')[1]['items']
+assert request(publication,approve,ac,csrf)[0]==409
+assert request(publication,{'action':'withdraw','id':record['id'],'version':record['version'],'reason':'信息变更'},oc,ocsrf)[0]==200
+assert not request('/api/published?lang=en')[1]['items']
+for product in namespace['PUBLIC_PRODUCTS']:
+    _,tokens,new_cookie=request('/api/booking-token')
+    inquiry=dict(data,product=product,contact='+123456789012345')
+    code,result,_=request('/api/booking',inquiry,new_cookie,tokens['csrf'])
+    assert code==201 and result['status']=='received'
+    row=conn.execute('SELECT contact,product FROM orders WHERE id=?',(result['id'],)).fetchone()
+    assert tuple(row)==(inquiry['contact'],product)
+    assert request('/api/admin/order',dict(d,id=result['id'],product=product,contact=inquiry['contact']),oc,ocsrf)[0]==200
+print("PASS: all product IDs, international contact, payment correction, audit, and content publication lifecycle")
 assert request('/api/admin/logout',{},ac,csrf)[0]==200
 assert request('/api/admin/orders',cookies=ac)[0]==401
 print("PASS: booking + origin/CSRF + replay idempotency + roles + order edit + deposit/refund limits + finance redaction + backup/restore rollback + logout")
